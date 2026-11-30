@@ -47,26 +47,20 @@ header{padding:16px}
 </style>
 </head>
 <body>
-
 <header>
   <div class="logo">Market<span>Flow</span></div>
   <div class="muted" style="color:#d2d9e8">CUSTOMER MANAGEMENT</div>
 </header>
-
 <main>
 <section id="auth" class="panel">
   <h1>Welcome to MarketFlow</h1>
   <p class="muted">Create an account or sign in to manage your business customers.</p>
-
   <label>Email address</label>
   <input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email">
-
   <label>Password</label>
   <input id="authPassword" type="password" placeholder="At least 6 characters" autocomplete="current-password">
-
   <label>Business name (for new accounts)</label>
   <input id="businessName" type="text" placeholder="Your business name">
-
   <div class="row">
     <button class="primary" id="signupBtn">Create account</button>
     <button class="secondary" id="loginBtn">Sign in</button>
@@ -86,13 +80,10 @@ header{padding:16px}
   <section class="panel" id="workspacePanel">
     <h2>Business Workspace</h2>
     <p class="muted">Create and manage separate workspaces for your businesses.</p>
-
     <label class="workspace-title">Choose a workspace</label>
     <select id="workspaceSelect">
       <option value="">Loading workspaces...</option>
     </select>
-
-    <div class="divider"></div>
     <label class="workspace-title">Create another workspace</label>
     <input id="newWorkspaceName" placeholder="Enter business name">
     <button class="primary" id="createWorkspaceBtn">Create workspace</button>
@@ -172,12 +163,10 @@ function showMessage(text, isError = false) {
   $("message").textContent = text;
   $("message").style.color = isError ? "#c33" : "#16845b";
 }
-
 function appMessage(text, isError = false) {
   $("appMessage").textContent = text;
   $("appMessage").style.color = isError ? "#c33" : "#16845b";
 }
-
 function workspaceMessage(text, isError = false) {
   $("workspaceMessage").textContent = text;
   $("workspaceMessage").style.color = isError ? "#c33" : "#16845b";
@@ -187,14 +176,11 @@ function showApp(user) {
   currentUser = user;
   $("auth").style.display = "none";
   $("app").style.display = "block";
-
   if (user.user_metadata?.business_name && !$("newWorkspaceName").value) {
     $("newWorkspaceName").value = user.user_metadata.business_name;
   }
-
   loadBusinesses();
 }
-
 function showAuth() {
   currentUser = null;
   currentBusiness = null;
@@ -208,371 +194,239 @@ async function signUp() {
   const email = $("authEmail").value.trim();
   const password = $("authPassword").value;
   const business = $("businessName").value.trim();
-
   if (!email || password.length < 6) {
     showMessage("Enter a valid email and a password of at least 6 characters.", true);
     return;
   }
-
   $("signupBtn").disabled = true;
   showMessage("Creating your account...");
-
-  const { data, error } = await db.auth.signUp({
-    email,
-    password,
-    options: { data: { business_name: business } }
+  const {data,error} = await db.auth.signUp({
+    email,password,options:{data:{business_name:business}}
   });
-
   $("signupBtn").disabled = false;
-
-  if (error) {
-    showMessage(error.message, true);
-    return;
-  }
-
-  if (data.session) {
-    showApp(data.user);
-  } else {
-    showMessage("Account created. Sign in to continue.");
-  }
+  if(error){showMessage(error.message,true);return;}
+  if(data.session){showApp(data.user);}
+  else{showMessage("Account created. Sign in to continue.");}
 }
 
 async function signIn() {
   const email = $("authEmail").value.trim();
   const password = $("authPassword").value;
-
-  if (!email || !password) {
-    showMessage("Enter your email and password.", true);
-    return;
-  }
-
+  if(!email||!password){showMessage("Enter your email and password.",true);return;}
   $("loginBtn").disabled = true;
   showMessage("Signing in...");
-
-  const { data, error } = await db.auth.signInWithPassword({ email, password });
-
+  const {data,error}=await db.auth.signInWithPassword({email,password});
   $("loginBtn").disabled = false;
-
-  if (error) {
-    showMessage(error.message, true);
-    return;
-  }
-
+  if(error){showMessage(error.message,true);return;}
   showApp(data.user);
 }
 
 async function signOut() {
-  const { error } = await db.auth.signOut();
-  if (error) {
-    appMessage(error.message, true);
-    return;
-  }
+  const {error}=await db.auth.signOut();
+  if(error){appMessage(error.message,true);return;}
   showAuth();
 }
 
-async function loadBusinesses(preferredId = null) {
-  if (!currentUser) return;
-
+async function loadBusinesses(preferredId=null) {
+  if(!currentUser)return;
   workspaceMessage("Loading workspaces...");
-
-  const { data, error } = await db
-    .from("businesses")
+  const {data,error}=await db.from("businesses")
     .select("id,name,owner_id,created_at")
-    .order("created_at", { ascending: true });
-
-  if (error) {
-    workspaceMessage("Could not load workspaces: " + error.message, true);
-    return;
-  }
-
-  businesses = data || [];
-
-  const selector = $("workspaceSelect");
+    .order("created_at",{ascending:true});
+  if(error){workspaceMessage("Could not load workspaces: "+error.message,true);return;}
+  businesses=data||[];
+  const selector=$("workspaceSelect");
   selector.replaceChildren();
 
-  if (!businesses.length) {
-    currentBusiness = null;
+  if(!businesses.length) {
+    currentBusiness=null;
     $("crmContent").classList.add("hidden");
-
-    const option = document.createElement("option");
-    option.value = "";
-    option.textContent = "No workspace created yet";
+    const option=document.createElement("option");
+    option.value="";
+    option.textContent="No workspace created yet";
     selector.appendChild(option);
-
     workspaceMessage("Create your first workspace above to get started.");
-    $("businessLabel").textContent = "Create your first business workspace";
+    $("businessLabel").textContent="Create your first business workspace";
     return;
   }
 
-  businesses.forEach(business => {
-    const option = document.createElement("option");
-    option.value = business.id;
-    option.textContent = business.name;
+  businesses.forEach(business=>{
+    const option=document.createElement("option");
+    option.value=business.id;
+    option.textContent=business.name;
     selector.appendChild(option);
   });
 
-  currentBusiness =
-    businesses.find(b => b.id === preferredId) ||
-    businesses.find(b => b.id === currentBusiness?.id) ||
-    businesses[0];
-
-  selector.value = currentBusiness.id;
-  $("businessLabel").textContent = currentBusiness.name;
+  currentBusiness=businesses.find(b=>b.id===preferredId)||
+    businesses.find(b=>b.id===currentBusiness?.id)||businesses[0];
+  selector.value=currentBusiness.id;
+  $("businessLabel").textContent=currentBusiness.name;
   $("crmContent").classList.remove("hidden");
   workspaceMessage("Workspace ready.");
-
   await assignUnassignedCustomers();
   await loadCustomers();
 }
 
 async function createWorkspace() {
-  if (!currentUser) return;
-
-  const name = $("newWorkspaceName").value.trim();
-
-  if (!name) {
-    workspaceMessage("Enter a business name first.", true);
-    return;
-  }
-
-  $("createWorkspaceBtn").disabled = true;
+  if(!currentUser)return;
+  const name=$("newWorkspaceName").value.trim();
+  if(!name){workspaceMessage("Enter a business name first.",true);return;}
+  $("createWorkspaceBtn").disabled=true;
   workspaceMessage("Creating your workspace...");
-
-  const { data, error } = await db
-    .from("businesses")
-    .insert({
-      name: name,
-      owner_id: currentUser.id
-    })
-    .select()
-    .single();
-
-  $("createWorkspaceBtn").disabled = false;
-
-  if (error) {
-    workspaceMessage("Could not create workspace: " + error.message, true);
-    return;
-  }
-
-  $("newWorkspaceName").value = "";
+  const {data,error}=await db.from("businesses")
+    .insert({name:name,owner_id:currentUser.id})
+    .select().single();
+  $("createWorkspaceBtn").disabled=false;
+  if(error){workspaceMessage("Could not create workspace: "+error.message,true);return;}
+  $("newWorkspaceName").value="";
   workspaceMessage("Workspace created successfully.");
-
   await loadBusinesses(data.id);
 }
 
 async function assignUnassignedCustomers() {
-  if (!currentUser || !currentBusiness) return;
-
-  const { error } = await db
-    .from("customers")
-    .update({ business_id: currentBusiness.id })
-    .eq("user_id", currentUser.id)
-    .is("business_id", null);
-
-  if (error) {
-    appMessage("Workspace created, but existing customer assignment needs attention: " + error.message, true);
-  }
+  if(!currentUser||!currentBusiness)return;
+  const {error}=await db.from("customers")
+    .update({business_id:currentBusiness.id})
+    .eq("user_id",currentUser.id)
+    .is("business_id",null);
+  if(error)appMessage("Workspace created, but existing customer assignment needs attention: "+error.message,true);
 }
 
 async function loadCustomers() {
-  if (!currentUser || !currentBusiness) return;
-
+  if(!currentUser||!currentBusiness)return;
   appMessage("Loading customer records...");
-
-  const { data, error } = await db
-    .from("customers")
-    .select("*")
-    .eq("user_id", currentUser.id)
-    .eq("business_id", currentBusiness.id)
-    .order("created_at", { ascending: false });
-
-  if (error) {
-    appMessage("Could not load customers: " + error.message, true);
-    return;
-  }
-
-  customers = data || [];
+  const {data,error}=await db.from("customers").select("*")
+    .eq("user_id",currentUser.id)
+    .eq("business_id",currentBusiness.id)
+    .order("created_at",{ascending:false});
+  if(error){appMessage("Could not load customers: "+error.message,true);return;}
+  customers=data||[];
   renderCustomers();
   appMessage("");
 }
 
 async function addCustomer(event) {
   event.preventDefault();
-
-  if (!currentUser || !currentBusiness) {
-    appMessage("Create or select a workspace first.", true);
-    return;
-  }
-
-  const customer = {
-    user_id: currentUser.id,
-    business_id: currentBusiness.id,
-    name: $("customerName").value.trim(),
-    email: $("customerEmail").value.trim(),
-    phone: $("customerPhone").value.trim(),
-    company: $("customerCompany").value.trim(),
-    status: $("customerStatus").value
+  if(!currentUser||!currentBusiness){appMessage("Create or select a workspace first.",true);return;}
+  const customer={
+    user_id:currentUser.id,
+    business_id:currentBusiness.id,
+    name:$("customerName").value.trim(),
+    email:$("customerEmail").value.trim(),
+    phone:$("customerPhone").value.trim(),
+    company:$("customerCompany").value.trim(),
+    status:$("customerStatus").value
   };
-
-  if (!customer.name) {
-    appMessage("Please enter the customer's name.", true);
-    return;
-  }
-
-  $("saveBtn").disabled = true;
+  if(!customer.name){appMessage("Please enter the customer's name.",true);return;}
+  $("saveBtn").disabled=true;
   appMessage("Saving customer...");
-
-  const { error } = await db.from("customers").insert(customer);
-
-  $("saveBtn").disabled = false;
-
-  if (error) {
-    appMessage("Could not save customer: " + error.message, true);
-    return;
-  }
-
+  const {error}=await db.from("customers").insert(customer);
+  $("saveBtn").disabled=false;
+  if(error){appMessage("Could not save customer: "+error.message,true);return;}
   $("customerForm").reset();
   appMessage("Customer saved successfully.");
   await loadCustomers();
 }
 
 async function deleteCustomer(id) {
-  if (!confirm("Are you sure you want to delete this customer?")) return;
-
-  const { error } = await db
-    .from("customers")
-    .delete()
-    .eq("id", id)
-    .eq("user_id", currentUser.id)
-    .eq("business_id", currentBusiness.id);
-
-  if (error) {
-    appMessage("Could not delete customer: " + error.message, true);
-    return;
-  }
-
+  if(!confirm("Are you sure you want to delete this customer?"))return;
+  const {error}=await db.from("customers").delete()
+    .eq("id",id).eq("user_id",currentUser.id)
+    .eq("business_id",currentBusiness.id);
+  if(error){appMessage("Could not delete customer: "+error.message,true);return;}
   appMessage("Customer deleted.");
   await loadCustomers();
 }
 
 function makeCell(text) {
-  const cell = document.createElement("td");
-  cell.textContent = text || "—";
+  const cell=document.createElement("td");
+  cell.textContent=text||"—";
   return cell;
 }
 
 function renderCustomers() {
-  const search = $("search").value.toLowerCase();
-  const filter = $("filter").value;
-
-  const filtered = customers.filter(c => {
-    const matches = [c.name, c.email, c.phone, c.company]
-      .some(value => (value || "").toLowerCase().includes(search));
-    return matches && (filter === "All" || c.status === filter);
+  const search=$("search").value.toLowerCase();
+  const filter=$("filter").value;
+  const filtered=customers.filter(c=>{
+    const matches=[c.name,c.email,c.phone,c.company]
+      .some(value=>(value||"").toLowerCase().includes(search));
+    return matches&&(filter==="All"||c.status===filter);
   });
-
-  $("total").textContent = customers.length;
-  $("active").textContent = customers.filter(c => c.status === "Active").length;
-  $("leads").textContent = customers.filter(c => c.status === "Lead").length;
-  $("inactive").textContent = customers.filter(c => c.status === "Inactive").length;
-
-  const list = $("customerList");
+  $("total").textContent=customers.length;
+  $("active").textContent=customers.filter(c=>c.status==="Active").length;
+  $("leads").textContent=customers.filter(c=>c.status==="Lead").length;
+  $("inactive").textContent=customers.filter(c=>c.status==="Inactive").length;
+  const list=$("customerList");
   list.replaceChildren();
-
-  filtered.forEach(c => {
-    const row = document.createElement("tr");
-
-    const nameCell = document.createElement("td");
-    const name = document.createElement("strong");
-    name.textContent = c.name;
-    const email = document.createElement("div");
-    email.className = "muted";
-    email.textContent = c.email || "No email";
-    nameCell.append(name, email);
-
-    const statusCell = document.createElement("td");
-    const badge = document.createElement("span");
-    badge.className = "status " + c.status;
-    badge.textContent = c.status;
+  filtered.forEach(c=>{
+    const row=document.createElement("tr");
+    const nameCell=document.createElement("td");
+    const name=document.createElement("strong");
+    name.textContent=c.name;
+    const email=document.createElement("div");
+    email.className="muted";
+    email.textContent=c.email||"No email";
+    nameCell.append(name,email);
+    const statusCell=document.createElement("td");
+    const badge=document.createElement("span");
+    badge.className="status "+c.status;
+    badge.textContent=c.status;
     statusCell.appendChild(badge);
-
-    const actionCell = document.createElement("td");
-    const button = document.createElement("button");
-    button.className = "danger";
-    button.textContent = "Delete";
-    button.addEventListener("click", () => deleteCustomer(c.id));
+    const actionCell=document.createElement("td");
+    const button=document.createElement("button");
+    button.className="danger";
+    button.textContent="Delete";
+    button.addEventListener("click",()=>deleteCustomer(c.id));
     actionCell.appendChild(button);
-
-    row.append(
-      nameCell,
-      makeCell(c.phone),
-      makeCell(c.company),
-      statusCell,
-      actionCell
-    );
+    row.append(nameCell,makeCell(c.phone),makeCell(c.company),statusCell,actionCell);
     list.appendChild(row);
   });
-
-  $("emptyMessage").style.display = filtered.length ? "none" : "block";
-  $("emptyMessage").textContent = customers.length
-    ? "No customers match your search."
-    : "No customers added yet.";
+  $("emptyMessage").style.display=filtered.length?"none":"block";
+  $("emptyMessage").textContent=customers.length?
+    "No customers match your search.":"No customers added yet.";
 }
 
 function exportCustomers() {
-  if (!customers.length) {
-    appMessage("There are no customers to export yet.", true);
-    return;
-  }
-
-  const headers = ["Name", "Email", "Phone", "Company", "Status"];
-  const rows = customers.map(c => [c.name, c.email, c.phone, c.company, c.status]);
-
-  const csv = [headers, ...rows].map(row =>
-    row.map(value => '"' + String(value || "").replace(/"/g, '""') + '"').join(",")
+  if(!customers.length){appMessage("There are no customers to export yet.",true);return;}
+  const headers=["Name","Email","Phone","Company","Status"];
+  const rows=customers.map(c=>[c.name,c.email,c.phone,c.company,c.status]);
+  const csv=[headers,...rows].map(row=>
+    row.map(value=>'"'+String(value||"").replace(/"/g,'""')+'"').join(",")
   ).join("\n");
-
-  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "marketflow-customers.csv";
+  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+  link.href=url;
+  link.download="marketflow-customers.csv";
   link.click();
   URL.revokeObjectURL(url);
 }
 
-$("signupBtn").addEventListener("click", signUp);
-$("loginBtn").addEventListener("click", signIn);
-$("logoutBtn").addEventListener("click", signOut);
-$("customerForm").addEventListener("submit", addCustomer);
-$("search").addEventListener("input", renderCustomers);
-$("filter").addEventListener("change", renderCustomers);
-$("exportBtn").addEventListener("click", exportCustomers);
-$("createWorkspaceBtn").addEventListener("click", createWorkspace);
+$("signupBtn").addEventListener("click",signUp);
+$("loginBtn").addEventListener("click",signIn);
+$("logoutBtn").addEventListener("click",signOut);
+$("customerForm").addEventListener("submit",addCustomer);
+$("search").addEventListener("input",renderCustomers);
+$("filter").addEventListener("change",renderCustomers);
+$("exportBtn").addEventListener("click",exportCustomers);
+$("createWorkspaceBtn").addEventListener("click",createWorkspace);
 
-$("workspaceSelect").addEventListener("change", async () => {
-  const selected = businesses.find(b => b.id === $("workspaceSelect").value);
-  if (!selected) return;
-
-  currentBusiness = selected;
-  $("businessLabel").textContent = selected.name;
+$("workspaceSelect").addEventListener("change",async()=>{
+  const selected=businesses.find(b=>b.id===$("workspaceSelect").value);
+  if(!selected)return;
+  currentBusiness=selected;
+  $("businessLabel").textContent=selected.name;
   await loadCustomers();
 });
 
-db.auth.onAuthStateChange((event, session) => {
-  if (session?.user && currentUser?.id !== session.user.id) {
-    showApp(session.user);
-  } else if (event === "SIGNED_OUT") {
-    showAuth();
-  }
+db.auth.onAuthStateChange((event,session)=>{
+  if(session?.user&&currentUser?.id!==session.user.id)showApp(session.user);
+  else if(event==="SIGNED_OUT")showAuth();
 });
 
-db.auth.getSession().then(({ data, error }) => {
-  if (error) {
-    showMessage(error.message, true);
-    return;
-  }
-  if (data.session?.user) showApp(data.session.user);
+db.auth.getSession().then(({data,error})=>{
+  if(error){showMessage(error.message,true);return;}
+  if(data.session?.user)showApp(data.session.user);
 });
 </script>
 </body>
