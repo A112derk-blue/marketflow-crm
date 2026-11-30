@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -17,16 +18,17 @@ h2{font-size:19px;margin-top:0}
 .muted{color:#7b8497;font-size:13px}
 input,select{width:100%;padding:12px;border:1px solid #dfe3ec;border-radius:8px;margin:6px 0 13px;font-size:14px}
 button{border:0;border-radius:8px;padding:12px 16px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
 .primary{background:#315cf5;color:white}
 .secondary{background:#edf0f6;color:#26334b}
 .danger{background:#fff0f0;color:#c33;padding:8px 10px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.row>*{flex:1}
+.row>*{flex:1;min-width:0}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .number{font-size:27px;font-weight:bold;margin-top:10px}
 #app{display:none}
 #auth{max-width:430px;margin:35px auto}
-#message{margin:12px 0;font-size:13px;line-height:1.5}
+#message,#appMessage{margin:12px 0;font-size:13px;line-height:1.5}
 .table-wrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;min-width:600px}
 th,td{text-align:left;padding:13px 10px;border-bottom:1px solid #e8ebf2;font-size:13px}
@@ -35,8 +37,13 @@ th{color:#7b8497;font-size:11px}
 .Active{background:#e3f7ed;color:#128356}
 .Lead{background:#fff3d8;color:#a66b00}
 .Inactive{background:#f0f1f5;color:#697386}
-.hidden{display:none}
-@media(max-width:650px){.stats{grid-template-columns:repeat(2,1fr)}header{padding:16px}.number{font-size:23px}}
+.hidden{display:none!important}
+.workspace-title{font-weight:bold;margin-bottom:5px}
+@media(max-width:650px){
+.stats{grid-template-columns:repeat(2,1fr)}
+header{padding:16px}
+.number{font-size:23px}
+}
 </style>
 </head>
 <body>
@@ -71,73 +78,92 @@ th{color:#7b8497;font-size:11px}
   <div class="row" style="justify-content:space-between;margin-bottom:20px">
     <div>
       <h1>Business Dashboard</h1>
-      <div class="muted" id="businessLabel">Your customer records</div>
+      <div class="muted" id="businessLabel">Your workspace</div>
     </div>
     <button class="secondary" id="logoutBtn">Sign out</button>
   </div>
 
-  <section class="stats">
-    <div class="stat"><div class="muted">Total customers</div><div class="number" id="total">0</div></div>
-    <div class="stat"><div class="muted">Active</div><div class="number" id="active">0</div></div>
-    <div class="stat"><div class="muted">Potential leads</div><div class="number" id="leads">0</div></div>
-    <div class="stat"><div class="muted">Inactive</div><div class="number" id="inactive">0</div></div>
+  <section class="panel" id="workspacePanel">
+    <h2>Business Workspace</h2>
+    <p class="muted">Create and manage separate workspaces for your businesses.</p>
+
+    <label class="workspace-title">Choose a workspace</label>
+    <select id="workspaceSelect">
+      <option value="">Loading workspaces...</option>
+    </select>
+
+    <div class="divider"></div>
+    <label class="workspace-title">Create another workspace</label>
+    <input id="newWorkspaceName" placeholder="Enter business name">
+    <button class="primary" id="createWorkspaceBtn">Create workspace</button>
+    <div id="workspaceMessage" class="muted" role="status"></div>
   </section>
 
-  <section class="panel">
-    <h2>Add a customer</h2>
-    <form id="customerForm">
+  <div id="crmContent">
+    <section class="stats">
+      <div class="stat"><div class="muted">Total customers</div><div class="number" id="total">0</div></div>
+      <div class="stat"><div class="muted">Active</div><div class="number" id="active">0</div></div>
+      <div class="stat"><div class="muted">Potential leads</div><div class="number" id="leads">0</div></div>
+      <div class="stat"><div class="muted">Inactive</div><div class="number" id="inactive">0</div></div>
+    </section>
+
+    <section class="panel">
+      <h2>Add a customer</h2>
+      <form id="customerForm">
+        <div class="row">
+          <input id="customerName" placeholder="Customer name *" required>
+          <input id="customerEmail" type="email" placeholder="Email address">
+        </div>
+        <div class="row">
+          <input id="customerPhone" type="tel" placeholder="Phone number">
+          <input id="customerCompany" placeholder="Company / business">
+        </div>
+        <div class="row">
+          <select id="customerStatus">
+            <option value="Lead">Potential Lead</option>
+            <option value="Active">Active Customer</option>
+            <option value="Inactive">Inactive Customer</option>
+          </select>
+          <button class="primary" id="saveBtn" type="submit">Save customer</button>
+        </div>
+      </form>
+      <div id="appMessage" class="muted" role="status"></div>
+    </section>
+
+    <section class="panel">
       <div class="row">
-        <input id="customerName" placeholder="Customer name *" required>
-        <input id="customerEmail" type="email" placeholder="Email address">
+        <h2 style="flex:2">Customer Directory</h2>
+        <button class="secondary" id="exportBtn">Export CSV</button>
       </div>
       <div class="row">
-        <input id="customerPhone" type="tel" placeholder="Phone number">
-        <input id="customerCompany" placeholder="Company / business">
-      </div>
-      <div class="row">
-        <select id="customerStatus">
-          <option value="Lead">Potential Lead</option>
-          <option value="Active">Active Customer</option>
-          <option value="Inactive">Inactive Customer</option>
+        <input id="search" placeholder="Search name, email, phone or company">
+        <select id="filter">
+          <option value="All">All customers</option>
+          <option value="Lead">Potential leads</option>
+          <option value="Active">Active</option>
+          <option value="Inactive">Inactive</option>
         </select>
-        <button class="primary" id="saveBtn" type="submit">Save customer</button>
       </div>
-    </form>
-    <div id="appMessage" class="muted" role="status"></div>
-  </section>
-
-  <section class="panel">
-    <div class="row">
-      <h2 style="flex:2">Customer Directory</h2>
-      <button class="secondary" id="exportBtn">Export CSV</button>
-    </div>
-    <div class="row">
-      <input id="search" placeholder="Search name, email, phone or company">
-      <select id="filter">
-        <option value="All">All customers</option>
-        <option value="Lead">Potential leads</option>
-        <option value="Active">Active</option>
-        <option value="Inactive">Inactive</option>
-      </select>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Customer</th><th>Phone</th><th>Company</th><th>Status</th><th>Action</th></tr></thead>
-        <tbody id="customerList"></tbody>
-      </table>
-    </div>
-    <p id="emptyMessage" class="muted">No customers added yet.</p>
-  </section>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Customer</th><th>Phone</th><th>Company</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="customerList"></tbody>
+        </table>
+      </div>
+      <p id="emptyMessage" class="muted">No customers added yet.</p>
+    </section>
+  </div>
 </section>
 </main>
 
 <script>
 const SUPABASE_URL = "https://cuvcfrecctntiewsjyim.supabase.co";
 const SUPABASE_KEY = "sb_publishable_i1GeVfNVhV6t87ollgzRiA_GevlKADz";
-
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let currentUser = null;
+let currentBusiness = null;
+let businesses = [];
 let customers = [];
 
 const $ = id => document.getElementById(id);
@@ -152,17 +178,27 @@ function appMessage(text, isError = false) {
   $("appMessage").style.color = isError ? "#c33" : "#16845b";
 }
 
+function workspaceMessage(text, isError = false) {
+  $("workspaceMessage").textContent = text;
+  $("workspaceMessage").style.color = isError ? "#c33" : "#16845b";
+}
+
 function showApp(user) {
   currentUser = user;
   $("auth").style.display = "none";
   $("app").style.display = "block";
-  $("businessLabel").textContent =
-    user.user_metadata?.business_name || user.email || "Your customer records";
-  loadCustomers();
+
+  if (user.user_metadata?.business_name && !$("newWorkspaceName").value) {
+    $("newWorkspaceName").value = user.user_metadata.business_name;
+  }
+
+  loadBusinesses();
 }
 
 function showAuth() {
   currentUser = null;
+  currentBusiness = null;
+  businesses = [];
   customers = [];
   $("app").style.display = "none";
   $("auth").style.display = "block";
@@ -197,7 +233,7 @@ async function signUp() {
   if (data.session) {
     showApp(data.user);
   } else {
-    showMessage("Account created. Check your email for a confirmation link, then return here and sign in.");
+    showMessage("Account created. Sign in to continue.");
   }
 }
 
@@ -234,8 +270,112 @@ async function signOut() {
   showAuth();
 }
 
-async function loadCustomers() {
+async function loadBusinesses(preferredId = null) {
   if (!currentUser) return;
+
+  workspaceMessage("Loading workspaces...");
+
+  const { data, error } = await db
+    .from("businesses")
+    .select("id,name,owner_id,created_at")
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    workspaceMessage("Could not load workspaces: " + error.message, true);
+    return;
+  }
+
+  businesses = data || [];
+
+  const selector = $("workspaceSelect");
+  selector.replaceChildren();
+
+  if (!businesses.length) {
+    currentBusiness = null;
+    $("crmContent").classList.add("hidden");
+
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "No workspace created yet";
+    selector.appendChild(option);
+
+    workspaceMessage("Create your first workspace above to get started.");
+    $("businessLabel").textContent = "Create your first business workspace";
+    return;
+  }
+
+  businesses.forEach(business => {
+    const option = document.createElement("option");
+    option.value = business.id;
+    option.textContent = business.name;
+    selector.appendChild(option);
+  });
+
+  currentBusiness =
+    businesses.find(b => b.id === preferredId) ||
+    businesses.find(b => b.id === currentBusiness?.id) ||
+    businesses[0];
+
+  selector.value = currentBusiness.id;
+  $("businessLabel").textContent = currentBusiness.name;
+  $("crmContent").classList.remove("hidden");
+  workspaceMessage("Workspace ready.");
+
+  await assignUnassignedCustomers();
+  await loadCustomers();
+}
+
+async function createWorkspace() {
+  if (!currentUser) return;
+
+  const name = $("newWorkspaceName").value.trim();
+
+  if (!name) {
+    workspaceMessage("Enter a business name first.", true);
+    return;
+  }
+
+  $("createWorkspaceBtn").disabled = true;
+  workspaceMessage("Creating your workspace...");
+
+  const { data, error } = await db
+    .from("businesses")
+    .insert({
+      name: name,
+      owner_id: currentUser.id
+    })
+    .select()
+    .single();
+
+  $("createWorkspaceBtn").disabled = false;
+
+  if (error) {
+    workspaceMessage("Could not create workspace: " + error.message, true);
+    return;
+  }
+
+  $("newWorkspaceName").value = "";
+  workspaceMessage("Workspace created successfully.");
+
+  await loadBusinesses(data.id);
+}
+
+async function assignUnassignedCustomers() {
+  if (!currentUser || !currentBusiness) return;
+
+  const { error } = await db
+    .from("customers")
+    .update({ business_id: currentBusiness.id })
+    .eq("user_id", currentUser.id)
+    .is("business_id", null);
+
+  if (error) {
+    appMessage("Workspace created, but existing customer assignment needs attention: " + error.message, true);
+  }
+}
+
+async function loadCustomers() {
+  if (!currentUser || !currentBusiness) return;
 
   appMessage("Loading customer records...");
 
@@ -243,6 +383,7 @@ async function loadCustomers() {
     .from("customers")
     .select("*")
     .eq("user_id", currentUser.id)
+    .eq("business_id", currentBusiness.id)
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -257,10 +398,15 @@ async function loadCustomers() {
 
 async function addCustomer(event) {
   event.preventDefault();
-  if (!currentUser) return;
+
+  if (!currentUser || !currentBusiness) {
+    appMessage("Create or select a workspace first.", true);
+    return;
+  }
 
   const customer = {
     user_id: currentUser.id,
+    business_id: currentBusiness.id,
     name: $("customerName").value.trim(),
     email: $("customerEmail").value.trim(),
     phone: $("customerPhone").value.trim(),
@@ -297,7 +443,8 @@ async function deleteCustomer(id) {
     .from("customers")
     .delete()
     .eq("id", id)
-    .eq("user_id", currentUser.id);
+    .eq("user_id", currentUser.id)
+    .eq("business_id", currentBusiness.id);
 
   if (error) {
     appMessage("Could not delete customer: " + error.message, true);
@@ -380,6 +527,7 @@ function exportCustomers() {
 
   const headers = ["Name", "Email", "Phone", "Company", "Status"];
   const rows = customers.map(c => [c.name, c.email, c.phone, c.company, c.status]);
+
   const csv = [headers, ...rows].map(row =>
     row.map(value => '"' + String(value || "").replace(/"/g, '""') + '"').join(",")
   ).join("\n");
@@ -400,9 +548,19 @@ $("customerForm").addEventListener("submit", addCustomer);
 $("search").addEventListener("input", renderCustomers);
 $("filter").addEventListener("change", renderCustomers);
 $("exportBtn").addEventListener("click", exportCustomers);
+$("createWorkspaceBtn").addEventListener("click", createWorkspace);
+
+$("workspaceSelect").addEventListener("change", async () => {
+  const selected = businesses.find(b => b.id === $("workspaceSelect").value);
+  if (!selected) return;
+
+  currentBusiness = selected;
+  $("businessLabel").textContent = selected.name;
+  await loadCustomers();
+});
 
 db.auth.onAuthStateChange((event, session) => {
-  if (session?.user) {
+  if (session?.user && currentUser?.id !== session.user.id) {
     showApp(session.user);
   } else if (event === "SIGNED_OUT") {
     showAuth();
