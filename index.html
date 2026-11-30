@@ -1,560 +1,421 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MarketFlow CRM</title>
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root {
-  --bg: #f4f6fa;
-  --white: #ffffff;
-  --dark: #172033;
-  --muted: #7b8497;
-  --blue: #315cf5;
-  --border: #e8ebf2;
-  --green: #159b69;
-}
-
-* { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: var(--bg);
-  color: var(--dark);
-}
-
-header {
-  background: #172033;
-  color: white;
-  padding: 19px 5%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.logo {
-  font-size: 22px;
-  font-weight: 800;
-}
-
-.logo span { color: #78a0ff; }
-
-.header-label {
-  color: #c5cde0;
-  font-size: 12px;
-}
-
-.container {
-  max-width: 1200px;
-  margin: auto;
-  padding: 28px 18px;
-}
-
-.welcome {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 15px;
-  flex-wrap: wrap;
-  margin-bottom: 25px;
-}
-
-h1 { margin: 0 0 7px; font-size: 27px; }
-.subtitle { color: var(--muted); font-size: 14px; }
-
-button {
-  cursor: pointer;
-  border: none;
-  border-radius: 9px;
-  padding: 12px 17px;
-  font-weight: 700;
-  font-size: 13px;
-}
-
-.primary {
-  background: var(--blue);
-  color: white;
-}
-
-.primary:hover { background: #2448d5; }
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 15px;
-  margin-bottom: 25px;
-}
-
-.stat, .panel {
-  background: var(--white);
-  border: 1px solid var(--border);
-  border-radius: 13px;
-  padding: 20px;
-}
-
-.stat-label {
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.stat-number {
-  font-size: 28px;
-  font-weight: 800;
-  margin-top: 12px;
-}
-
-.stat-note {
-  color: var(--green);
-  font-size: 11px;
-  margin-top: 7px;
-}
-
-.panel { padding: 20px; }
-
-.panel-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 18px;
-}
-
-.panel-heading h2 { margin: 0; font-size: 18px; }
-
-.controls {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 18px;
-}
-
-input, select {
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: white;
-  font-size: 13px;
-  min-width: 0;
-}
-
-#search {
-  flex: 1;
-  min-width: 180px;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  min-width: 650px;
-}
-
-th, td {
-  text-align: left;
-  padding: 15px 12px;
-  border-bottom: 1px solid var(--border);
-  font-size: 13px;
-}
-
-th {
-  color: var(--muted);
-  font-size: 11px;
-  text-transform: uppercase;
-}
-
-.table-wrap { overflow-x: auto; }
-
-.customer-name { font-weight: 700; }
-.customer-email { color: var(--muted); font-size: 11px; margin-top: 5px; }
-
-.status {
-  display: inline-block;
-  padding: 6px 10px;
-  border-radius: 20px;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.Active { background: #e3f7ed; color: #128356; }
-.Lead { background: #fff3d8; color: #a66b00; }
-.Inactive { background: #f0f1f5; color: #697386; }
-
-.delete-btn {
-  background: #fff0f0;
-  color: #d33;
-  padding: 8px 10px;
-}
-
-.empty {
-  padding: 35px;
-  text-align: center;
-  color: var(--muted);
-}
-
-.modal {
-  display: none;
-  position: fixed;
-  inset: 0;
-  background: rgba(12,20,40,.6);
-  align-items: center;
-  justify-content: center;
-  padding: 15px;
-  z-index: 5;
-}
-
-.modal-box {
-  width: 100%;
-  max-width: 440px;
-  background: white;
-  border-radius: 15px;
-  padding: 24px;
-  max-height: 90vh;
-  overflow-y: auto;
-}
-
-.modal-box h2 { margin-top: 0; }
-
-.form-group { margin-bottom: 14px; }
-
-.form-group label {
-  display: block;
-  margin-bottom: 7px;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.form-group input, .form-group select {
-  width: 100%;
-}
-
-.form-actions {
-  display: flex;
-  gap: 10px;
-  margin-top: 20px;
-}
-
-.secondary {
-  background: #eef0f5;
-  color: #39445b;
-}
-
-footer {
-  text-align: center;
-  color: var(--muted);
-  font-size: 11px;
-  padding: 25px;
-}
-
-@media(max-width:750px) {
-  .stats { grid-template-columns: repeat(2, 1fr); }
-  .container { padding: 22px 12px; }
-  h1 { font-size: 23px; }
-  .stat { padding: 15px; }
-  .stat-number { font-size: 24px; }
-}
-
-@media(max-width:380px) {
-  .stats { gap: 9px; }
-}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f6fa;color:#172033}
+header{background:#172033;color:white;padding:18px 5%;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:23px;font-weight:bold}.logo span{color:#78a0ff}
+main{max-width:1100px;margin:auto;padding:25px 15px}
+.panel,.stat{background:white;border:1px solid #e8ebf2;border-radius:12px;padding:20px;margin-bottom:18px}
+h1{font-size:25px;margin:0 0 8px}
+h2{font-size:19px;margin-top:0}
+.muted{color:#7b8497;font-size:13px}
+input,select{width:100%;padding:12px;border:1px solid #dfe3ec;border-radius:8px;margin:6px 0 13px;font-size:14px}
+button{border:0;border-radius:8px;padding:12px 16px;font-weight:bold;cursor:pointer}
+.primary{background:#315cf5;color:white}
+.secondary{background:#edf0f6;color:#26334b}
+.danger{background:#fff0f0;color:#c33;padding:8px 10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.number{font-size:27px;font-weight:bold;margin-top:10px}
+#app{display:none}
+#auth{max-width:430px;margin:35px auto}
+#message{margin:12px 0;font-size:13px;line-height:1.5}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:600px}
+th,td{text-align:left;padding:13px 10px;border-bottom:1px solid #e8ebf2;font-size:13px}
+th{color:#7b8497;font-size:11px}
+.status{padding:5px 9px;border-radius:15px;font-size:11px;font-weight:bold}
+.Active{background:#e3f7ed;color:#128356}
+.Lead{background:#fff3d8;color:#a66b00}
+.Inactive{background:#f0f1f5;color:#697386}
+.hidden{display:none}
+@media(max-width:650px){.stats{grid-template-columns:repeat(2,1fr)}header{padding:16px}.number{font-size:23px}}
 </style>
 </head>
-
 <body>
 
 <header>
   <div class="logo">Market<span>Flow</span></div>
-  <div class="header-label">CUSTOMER MANAGEMENT</div>
+  <div class="muted" style="color:#d2d9e8">CUSTOMER MANAGEMENT</div>
 </header>
 
-<main class="container">
+<main>
+<section id="auth" class="panel">
+  <h1>Welcome to MarketFlow</h1>
+  <p class="muted">Create an account or sign in to manage your business customers.</p>
 
-  <section class="welcome">
+  <label>Email address</label>
+  <input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email">
+
+  <label>Password</label>
+  <input id="authPassword" type="password" placeholder="At least 6 characters" autocomplete="current-password">
+
+  <label>Business name (for new accounts)</label>
+  <input id="businessName" type="text" placeholder="Your business name">
+
+  <div class="row">
+    <button class="primary" id="signupBtn">Create account</button>
+    <button class="secondary" id="loginBtn">Sign in</button>
+  </div>
+  <div id="message" role="status"></div>
+</section>
+
+<section id="app">
+  <div class="row" style="justify-content:space-between;margin-bottom:20px">
     <div>
       <h1>Business Dashboard</h1>
-      <div class="subtitle">Manage your customers and grow your business.</div>
+      <div class="muted" id="businessLabel">Your customer records</div>
     </div>
-    <button class="primary" onclick="openModal()">+ Add Customer</button>
-  </section>
+    <button class="secondary" id="logoutBtn">Sign out</button>
+  </div>
 
   <section class="stats">
-    <div class="stat">
-      <div class="stat-label">Total Customers</div>
-      <div class="stat-number" id="totalCustomers">0</div>
-      <div class="stat-note">All registered customers</div>
-    </div>
-
-    <div class="stat">
-      <div class="stat-label">Active Customers</div>
-      <div class="stat-number" id="activeCustomers">0</div>
-      <div class="stat-note">Currently active</div>
-    </div>
-
-    <div class="stat">
-      <div class="stat-label">Potential Customers</div>
-      <div class="stat-number" id="leadCustomers">0</div>
-      <div class="stat-note">Prospective customers</div>
-    </div>
-
-    <div class="stat">
-      <div class="stat-label">Inactive Customers</div>
-      <div class="stat-number" id="inactiveCustomers">0</div>
-      <div class="stat-note">Not currently active</div>
-    </div>
+    <div class="stat"><div class="muted">Total customers</div><div class="number" id="total">0</div></div>
+    <div class="stat"><div class="muted">Active</div><div class="number" id="active">0</div></div>
+    <div class="stat"><div class="muted">Potential leads</div><div class="number" id="leads">0</div></div>
+    <div class="stat"><div class="muted">Inactive</div><div class="number" id="inactive">0</div></div>
   </section>
 
   <section class="panel">
-    <div class="panel-heading">
-      <h2>Customer Directory</h2>
-      <button class="secondary" onclick="exportCustomers()">Export CSV</button>
-    </div>
-
-    <div class="controls">
-      <input id="search" placeholder="Search customers by name, email or phone..." oninput="renderCustomers()">
-
-      <select id="filter" onchange="renderCustomers()">
-        <option value="All">All Customers</option>
-        <option value="Active">Active</option>
-        <option value="Lead">Potential Leads</option>
-        <option value="Inactive">Inactive</option>
-      </select>
-    </div>
-
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Customer</th>
-            <th>Phone</th>
-            <th>Company</th>
-            <th>Status</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody id="customerList"></tbody>
-      </table>
-    </div>
-
-    <div id="emptyMessage" class="empty">
-      No customers yet. Add your first customer to get started.
-    </div>
-  </section>
-
-</main>
-
-<footer>
-  MarketFlow CRM · Your business, better managed.
-</footer>
-
-<div class="modal" id="customerModal">
-  <div class="modal-box">
-    <h2>Add New Customer</h2>
-
+    <h2>Add a customer</h2>
     <form id="customerForm">
-
-      <div class="form-group">
-        <label>Customer Name *</label>
-        <input id="name" required placeholder="Enter full name">
+      <div class="row">
+        <input id="customerName" placeholder="Customer name *" required>
+        <input id="customerEmail" type="email" placeholder="Email address">
       </div>
-
-      <div class="form-group">
-        <label>Email Address</label>
-        <input id="email" type="email" placeholder="customer@email.com">
+      <div class="row">
+        <input id="customerPhone" type="tel" placeholder="Phone number">
+        <input id="customerCompany" placeholder="Company / business">
       </div>
-
-      <div class="form-group">
-        <label>Phone Number</label>
-        <input id="phone" type="tel" placeholder="+234...">
-      </div>
-
-      <div class="form-group">
-        <label>Company / Business</label>
-        <input id="company" placeholder="Business name">
-      </div>
-
-      <div class="form-group">
-        <label>Customer Status</label>
-        <select id="status">
+      <div class="row">
+        <select id="customerStatus">
           <option value="Lead">Potential Lead</option>
           <option value="Active">Active Customer</option>
           <option value="Inactive">Inactive Customer</option>
         </select>
+        <button class="primary" id="saveBtn" type="submit">Save customer</button>
       </div>
-
-      <div class="form-actions">
-        <button type="submit" class="primary">Save Customer</button>
-        <button type="button" class="secondary" onclick="closeModal()">Cancel</button>
-      </div>
-
     </form>
-  </div>
-</div>
+    <div id="appMessage" class="muted" role="status"></div>
+  </section>
+
+  <section class="panel">
+    <div class="row">
+      <h2 style="flex:2">Customer Directory</h2>
+      <button class="secondary" id="exportBtn">Export CSV</button>
+    </div>
+    <div class="row">
+      <input id="search" placeholder="Search name, email, phone or company">
+      <select id="filter">
+        <option value="All">All customers</option>
+        <option value="Lead">Potential leads</option>
+        <option value="Active">Active</option>
+        <option value="Inactive">Inactive</option>
+      </select>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Customer</th><th>Phone</th><th>Company</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody id="customerList"></tbody>
+      </table>
+    </div>
+    <p id="emptyMessage" class="muted">No customers added yet.</p>
+  </section>
+</section>
+</main>
 
 <script>
+const SUPABASE_URL = "https://cuvcfrecctntiewsjyim.supabase.co";
+const SUPABASE_KEY = "sb_publishable_i1GeVfNVhV6t87ollgzRiA_GevlKADz";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentUser = null;
 let customers = [];
 
-try {
-  customers = JSON.parse(localStorage.getItem("marketflow_customers")) || [];
-} catch (error) {
+const $ = id => document.getElementById(id);
+
+function showMessage(text, isError = false) {
+  $("message").textContent = text;
+  $("message").style.color = isError ? "#c33" : "#16845b";
+}
+
+function appMessage(text, isError = false) {
+  $("appMessage").textContent = text;
+  $("appMessage").style.color = isError ? "#c33" : "#16845b";
+}
+
+function showApp(user) {
+  currentUser = user;
+  $("auth").style.display = "none";
+  $("app").style.display = "block";
+  $("businessLabel").textContent =
+    user.user_metadata?.business_name || user.email || "Your customer records";
+  loadCustomers();
+}
+
+function showAuth() {
+  currentUser = null;
   customers = [];
+  $("app").style.display = "none";
+  $("auth").style.display = "block";
 }
 
-function saveData() {
-  localStorage.setItem(
-    "marketflow_customers",
-    JSON.stringify(customers)
-  );
+async function signUp() {
+  const email = $("authEmail").value.trim();
+  const password = $("authPassword").value;
+  const business = $("businessName").value.trim();
+
+  if (!email || password.length < 6) {
+    showMessage("Enter a valid email and a password of at least 6 characters.", true);
+    return;
+  }
+
+  $("signupBtn").disabled = true;
+  showMessage("Creating your account...");
+
+  const { data, error } = await db.auth.signUp({
+    email,
+    password,
+    options: { data: { business_name: business } }
+  });
+
+  $("signupBtn").disabled = false;
+
+  if (error) {
+    showMessage(error.message, true);
+    return;
+  }
+
+  if (data.session) {
+    showApp(data.user);
+  } else {
+    showMessage("Account created. Check your email for a confirmation link, then return here and sign in.");
+  }
 }
 
-function openModal() {
-  document.getElementById("customerModal").style.display = "flex";
+async function signIn() {
+  const email = $("authEmail").value.trim();
+  const password = $("authPassword").value;
+
+  if (!email || !password) {
+    showMessage("Enter your email and password.", true);
+    return;
+  }
+
+  $("loginBtn").disabled = true;
+  showMessage("Signing in...");
+
+  const { data, error } = await db.auth.signInWithPassword({ email, password });
+
+  $("loginBtn").disabled = false;
+
+  if (error) {
+    showMessage(error.message, true);
+    return;
+  }
+
+  showApp(data.user);
 }
 
-function closeModal() {
-  document.getElementById("customerModal").style.display = "none";
-  document.getElementById("customerForm").reset();
+async function signOut() {
+  const { error } = await db.auth.signOut();
+  if (error) {
+    appMessage(error.message, true);
+    return;
+  }
+  showAuth();
 }
 
-document.getElementById("customerForm").addEventListener("submit", function(event) {
+async function loadCustomers() {
+  if (!currentUser) return;
+
+  appMessage("Loading customer records...");
+
+  const { data, error } = await db
+    .from("customers")
+    .select("*")
+    .eq("user_id", currentUser.id)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    appMessage("Could not load customers: " + error.message, true);
+    return;
+  }
+
+  customers = data || [];
+  renderCustomers();
+  appMessage("");
+}
+
+async function addCustomer(event) {
   event.preventDefault();
+  if (!currentUser) return;
 
   const customer = {
-    id: Date.now(),
-    name: document.getElementById("name").value.trim(),
-    email: document.getElementById("email").value.trim(),
-    phone: document.getElementById("phone").value.trim(),
-    company: document.getElementById("company").value.trim(),
-    status: document.getElementById("status").value
+    user_id: currentUser.id,
+    name: $("customerName").value.trim(),
+    email: $("customerEmail").value.trim(),
+    phone: $("customerPhone").value.trim(),
+    company: $("customerCompany").value.trim(),
+    status: $("customerStatus").value
   };
 
-  if (!customer.name) return;
+  if (!customer.name) {
+    appMessage("Please enter the customer's name.", true);
+    return;
+  }
 
-  customers.unshift(customer);
+  $("saveBtn").disabled = true;
+  appMessage("Saving customer...");
 
-  saveData();
-  renderCustomers();
-  closeModal();
-});
+  const { error } = await db.from("customers").insert(customer);
 
-function deleteCustomer(id) {
+  $("saveBtn").disabled = false;
+
+  if (error) {
+    appMessage("Could not save customer: " + error.message, true);
+    return;
+  }
+
+  $("customerForm").reset();
+  appMessage("Customer saved successfully.");
+  await loadCustomers();
+}
+
+async function deleteCustomer(id) {
   if (!confirm("Are you sure you want to delete this customer?")) return;
 
-  customers = customers.filter(customer => customer.id !== id);
+  const { error } = await db
+    .from("customers")
+    .delete()
+    .eq("id", id)
+    .eq("user_id", currentUser.id);
 
-  saveData();
-  renderCustomers();
+  if (error) {
+    appMessage("Could not delete customer: " + error.message, true);
+    return;
+  }
+
+  appMessage("Customer deleted.");
+  await loadCustomers();
+}
+
+function makeCell(text) {
+  const cell = document.createElement("td");
+  cell.textContent = text || "—";
+  return cell;
 }
 
 function renderCustomers() {
-  const search = document.getElementById("search").value.toLowerCase();
-  const filter = document.getElementById("filter").value;
+  const search = $("search").value.toLowerCase();
+  const filter = $("filter").value;
 
-  const filtered = customers.filter(customer => {
-    const matchesSearch =
-      customer.name.toLowerCase().includes(search) ||
-      customer.email.toLowerCase().includes(search) ||
-      customer.phone.toLowerCase().includes(search) ||
-      customer.company.toLowerCase().includes(search);
-
-    const matchesFilter =
-      filter === "All" || customer.status === filter;
-
-    return matchesSearch && matchesFilter;
+  const filtered = customers.filter(c => {
+    const matches = [c.name, c.email, c.phone, c.company]
+      .some(value => (value || "").toLowerCase().includes(search));
+    return matches && (filter === "All" || c.status === filter);
   });
 
-  document.getElementById("totalCustomers").textContent = customers.length;
+  $("total").textContent = customers.length;
+  $("active").textContent = customers.filter(c => c.status === "Active").length;
+  $("leads").textContent = customers.filter(c => c.status === "Lead").length;
+  $("inactive").textContent = customers.filter(c => c.status === "Inactive").length;
 
-  document.getElementById("activeCustomers").textContent =
-    customers.filter(c => c.status === "Active").length;
+  const list = $("customerList");
+  list.replaceChildren();
 
-  document.getElementById("leadCustomers").textContent =
-    customers.filter(c => c.status === "Lead").length;
-
-  document.getElementById("inactiveCustomers").textContent =
-    customers.filter(c => c.status === "Inactive").length;
-
-  const list = document.getElementById("customerList");
-  const empty = document.getElementById("emptyMessage");
-
-  list.innerHTML = "";
-
-  empty.style.display = filtered.length ? "none" : "block";
-
-  filtered.forEach(customer => {
+  filtered.forEach(c => {
     const row = document.createElement("tr");
 
     const nameCell = document.createElement("td");
-    const name = document.createElement("div");
-    name.className = "customer-name";
-    name.textContent = customer.name;
-
+    const name = document.createElement("strong");
+    name.textContent = c.name;
     const email = document.createElement("div");
-    email.className = "customer-email";
-    email.textContent = customer.email || "No email provided";
-
+    email.className = "muted";
+    email.textContent = c.email || "No email";
     nameCell.append(name, email);
 
-    const phone = document.createElement("td");
-    phone.textContent = customer.phone || "—";
-
-    const company = document.createElement("td");
-    company.textContent = customer.company || "—";
-
-    const status = document.createElement("td");
+    const statusCell = document.createElement("td");
     const badge = document.createElement("span");
-    badge.className = "status " + customer.status;
-    badge.textContent = customer.status;
-    status.appendChild(badge);
+    badge.className = "status " + c.status;
+    badge.textContent = c.status;
+    statusCell.appendChild(badge);
 
-    const action = document.createElement("td");
-    const remove = document.createElement("button");
-    remove.className = "delete-btn";
-    remove.textContent = "Delete";
-    remove.onclick = () => deleteCustomer(customer.id);
-    action.appendChild(remove);
+    const actionCell = document.createElement("td");
+    const button = document.createElement("button");
+    button.className = "danger";
+    button.textContent = "Delete";
+    button.addEventListener("click", () => deleteCustomer(c.id));
+    actionCell.appendChild(button);
 
-    row.append(nameCell, phone, company, status, action);
+    row.append(
+      nameCell,
+      makeCell(c.phone),
+      makeCell(c.company),
+      statusCell,
+      actionCell
+    );
     list.appendChild(row);
   });
+
+  $("emptyMessage").style.display = filtered.length ? "none" : "block";
+  $("emptyMessage").textContent = customers.length
+    ? "No customers match your search."
+    : "No customers added yet.";
 }
 
 function exportCustomers() {
   if (!customers.length) {
-    alert("There are no customers to export yet.");
+    appMessage("There are no customers to export yet.", true);
     return;
   }
 
   const headers = ["Name", "Email", "Phone", "Company", "Status"];
+  const rows = customers.map(c => [c.name, c.email, c.phone, c.company, c.status]);
+  const csv = [headers, ...rows].map(row =>
+    row.map(value => '"' + String(value || "").replace(/"/g, '""') + '"').join(",")
+  ).join("\n");
 
-  const rows = customers.map(c => [
-    c.name, c.email, c.phone, c.company, c.status
-  ]);
-
-  const csv = [headers, ...rows]
-    .map(row => row.map(value =>
-      '"' + String(value || "").replace(/"/g, '""') + '"'
-    ).join(","))
-    .join("\n");
-
-  const blob = new Blob(["\uFEFF" + csv], {
-    type: "text/csv;charset=utf-8;"
-  });
-
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
-
   link.href = url;
   link.download = "marketflow-customers.csv";
   link.click();
-
   URL.revokeObjectURL(url);
 }
 
-renderCustomers();
-</script>
+$("signupBtn").addEventListener("click", signUp);
+$("loginBtn").addEventListener("click", signIn);
+$("logoutBtn").addEventListener("click", signOut);
+$("customerForm").addEventListener("submit", addCustomer);
+$("search").addEventListener("input", renderCustomers);
+$("filter").addEventListener("change", renderCustomers);
+$("exportBtn").addEventListener("click", exportCustomers);
 
+db.auth.onAuthStateChange((event, session) => {
+  if (session?.user) {
+    showApp(session.user);
+  } else if (event === "SIGNED_OUT") {
+    showAuth();
+  }
+});
+
+db.auth.getSession().then(({ data, error }) => {
+  if (error) {
+    showMessage(error.message, true);
+    return;
+  }
+  if (data.session?.user) showApp(data.session.user);
+});
+</script>
 </body>
 </html>
