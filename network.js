@@ -1,8 +1,9 @@
+
 (() => {
   const style = document.createElement("style");
   style.textContent = `
     .mf-network-overlay{position:fixed;inset:0;z-index:9999;background:#09090b;color:#f7f7f8;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;font-family:Arial,sans-serif}
-    .mf-network{max-width:850px;margin:auto;padding:18px}
+    .mf-network{max-width:850px;margin:auto;padding:18px;padding-bottom:110px}
     .mf-network-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0 20px;border-bottom:1px solid #303036}
     .mf-network-title{font-size:23px;font-weight:900}
     .mf-network-title span{color:#ff7200}
@@ -84,6 +85,77 @@
     .mf-comment-compose{display:flex;gap:8px;align-items:center;margin-top:10px}
     .mf-comment-compose input{flex:1!important;margin:0!important;min-width:0}
     .mf-comment-compose button{white-space:nowrap}
+
+    .mf-create-post-fab{
+      position:fixed!important;
+      right:22px!important;
+      bottom:24px!important;
+      z-index:10001!important;
+      width:60px!important;
+      height:60px!important;
+      min-width:60px!important;
+      padding:0!important;
+      border-radius:50%!important;
+      background:#ff7200!important;
+      color:#fff!important;
+      font-size:34px!important;
+      font-weight:400!important;
+      line-height:1!important;
+      display:flex!important;
+      align-items:center!important;
+      justify-content:center!important;
+      box-shadow:0 8px 28px #ff720077!important;
+    }
+    .mf-create-post-fab:active{transform:scale(.95)}
+    .mf-create-post-modal{
+      display:none;
+      position:fixed;
+      inset:0;
+      z-index:10002;
+      background:#000c;
+      align-items:center;
+      justify-content:center;
+      padding:16px;
+      box-sizing:border-box;
+    }
+    .mf-create-post-modal.open{display:flex}
+    .mf-create-post-dialog{
+      width:100%;
+      max-width:520px;
+      max-height:85vh;
+      overflow-y:auto;
+      background:#121215;
+      border:1px solid #303036;
+      border-radius:17px;
+      padding:18px;
+      box-sizing:border-box;
+      box-shadow:0 18px 55px #0009;
+    }
+    .mf-create-post-modal-header{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      margin-bottom:15px;
+      font-size:18px;
+      font-weight:800;
+    }
+    .mf-create-post-close{
+      background:#29292f!important;
+      color:white!important;
+      font-size:20px!important;
+      padding:8px 12px!important;
+    }
+    .mf-create-post-dialog .mf-network-card{
+      margin:0;
+      padding:0;
+      border:0;
+      background:transparent;
+    }
+    .mf-create-post-dialog textarea{
+      min-height:130px;
+    }
+
     .mf-network-launcher{position:fixed!important;right:22px!important;bottom:22px!important;left:auto!important;z-index:9998!important;display:flex!important;align-items:center!important;gap:10px!important;background:#ff7200!important;color:#fff!important;border:0!important;border-radius:999px!important;padding:15px 22px!important;font-size:14px!important;font-weight:850!important;box-shadow:0 10px 32px #ff720066!important;cursor:pointer!important}
     .mf-network-launcher-badge,.mf-tab-unread-badge{min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;align-items:center;justify-content:center;border-radius:20px;background:#fff;color:#e85e00;font-size:11px;font-weight:900}
     .mf-network-launcher-badge{display:none}
@@ -99,7 +171,7 @@
     .mf-social-notification small{display:block;color:#a1a1aa;margin-top:7px;font-size:11px}
     .mf-notification-empty{padding:20px 8px;text-align:center;color:#a1a1aa;line-height:1.6}
     @media(max-width:600px){
-      .mf-network{padding:12px}.mf-network-title{font-size:19px}
+      .mf-network{padding:12px;padding-bottom:100px}.mf-network-title{font-size:19px}
       .mf-profile-cover{height:140px}.mf-network-top-actions{gap:5px}
       .mf-network-back{padding:9px 11px!important}.mf-chat-bubble{max-width:90%}
       .mf-network-launcher{right:14px!important;bottom:14px!important;padding:13px 17px!important}
@@ -107,6 +179,8 @@
       .mf-post-like-row button{padding:9px 10px;font-size:12px}
       .mf-profile-share-buttons button{flex:1 1 42%;min-width:100px}
       .mf-post-share-buttons button{flex:1 1 42%;min-width:100px}
+      .mf-create-post-fab{right:17px!important;bottom:18px!important;width:56px!important;height:56px!important;min-width:56px!important}
+      .mf-create-post-dialog{padding:14px;max-height:88vh}
     }
   `;
   document.head.appendChild(style);
@@ -234,6 +308,23 @@
       if(shareUrl)window.open(shareUrl,"_blank","noopener,noreferrer");
     },
 
+    openCreatePost(){
+      const modal=this.overlay?.querySelector("#mfCreatePostModal");
+      const input=this.overlay?.querySelector("#mfPostText");
+      if(!modal)return;
+      modal.classList.add("open");
+      modal.setAttribute("aria-hidden","false");
+      document.body.style.overflow="hidden";
+      setTimeout(()=>input?.focus(),100);
+    },
+    closeCreatePost(){
+      const modal=this.overlay?.querySelector("#mfCreatePostModal");
+      if(!modal)return;
+      modal.classList.remove("open");
+      modal.setAttribute("aria-hidden","true");
+      document.body.style.overflow="hidden";
+    },
+
     async tryOpenSharedProfile(){
       if(this.sharedProfileHandled)return;
       const params=new URLSearchParams(window.location.search);
@@ -358,13 +449,28 @@
           <div id="mfNetworkContent">
             ${!user?`<div class="mf-network-card">Please sign in to use MarketFlow Network.</div>`:
             this.activeSection==="Home"?`
-              <div class="mf-network-card">
-                <b>Create a post</b><textarea id="mfPostText" placeholder="What would you like to share?"></textarea>
-                <div id="mfFileName" class="mf-network-muted">No photo or video selected</div>
-                <div class="mf-network-actions"><button class="mf-dark" id="mfPhoto">📷 Photo</button><button class="mf-dark" id="mfVideo">🎥 Video</button><button class="mf-orange" id="mfPublish">Publish</button></div>
-                <input id="mfPhotoInput" type="file" accept="image/*"><input id="mfVideoInput" type="file" accept="video/*">
+              <div class="mf-network-card"><b>Your Home Feed</b><div class="mf-network-muted">Posts shared by the MarketFlow community</div><div id="mfFeed" class="mf-network-status">Loading posts...</div><button class="mf-dark" id="mfRefresh">Refresh feed</button></div>
+
+              <div id="mfCreatePostModal" class="mf-create-post-modal" aria-hidden="true">
+                <div class="mf-create-post-dialog" role="dialog" aria-modal="true" aria-labelledby="mfCreatePostTitle">
+                  <div class="mf-create-post-modal-header">
+                    <span id="mfCreatePostTitle">Create a post</span>
+                    <button class="mf-create-post-close" id="mfCloseCreatePost" aria-label="Close">✕</button>
+                  </div>
+                  <div class="mf-network-card">
+                    <textarea id="mfPostText" placeholder="What would you like to share?"></textarea>
+                    <div id="mfFileName" class="mf-network-muted">No photo or video selected</div>
+                    <div class="mf-network-actions">
+                      <button class="mf-dark" id="mfPhoto">📷 Photo</button>
+                      <button class="mf-dark" id="mfVideo">🎥 Video</button>
+                      <button class="mf-orange" id="mfPublish">Publish</button>
+                    </div>
+                    <input id="mfPhotoInput" type="file" accept="image/*">
+                    <input id="mfVideoInput" type="file" accept="video/*">
+                  </div>
+                </div>
               </div>
-              <div class="mf-network-card"><b>Your Home Feed</b><div class="mf-network-muted">Posts shared by the MarketFlow community</div><div id="mfFeed" class="mf-network-status">Loading posts...</div><button class="mf-dark" id="mfRefresh">Refresh feed</button></div>`:
+              <button class="mf-create-post-fab" id="mfCreatePostFab" aria-label="Create a post" title="Create a post">+</button>`:
             this.activeSection==="Discover"?`
               <div class="mf-network-card"><h3>Discover people</h3><p class="mf-network-muted">Find professionals, entrepreneurs, students and business owners.</p><input type="search" id="mfMemberSearch" placeholder="Search members by name..."><div id="mfDiscoverResults" class="mf-network-status">Finding members...</div></div>
               <div class="mf-network-section-title">Connection requests</div><div id="mfIncomingRequests" class="mf-network-status">Loading requests...</div>`:
@@ -395,6 +501,21 @@
         video.onchange=()=>{photo.value="";updateFile(video.files[0]);};
         this.overlay.querySelector("#mfPublish").onclick=()=>this.publish();
         this.overlay.querySelector("#mfRefresh").onclick=()=>this.loadFeed();
+
+        this.overlay.querySelector("#mfCreatePostFab").onclick=()=>this.openCreatePost();
+        this.overlay.querySelector("#mfCloseCreatePost").onclick=()=>this.closeCreatePost();
+
+        const createModal=this.overlay.querySelector("#mfCreatePostModal");
+        createModal.onclick=event=>{
+          if(event.target===createModal)this.closeCreatePost();
+        };
+        createModal.addEventListener("keydown",event=>{
+          if(event.key==="Escape"){
+            event.preventDefault();
+            this.closeCreatePost();
+          }
+        });
+
         await this.loadFeed();
       }
       if(this.activeSection==="Discover"){
@@ -811,8 +932,6 @@
       }catch(e){console.error(e);results.textContent="Could not find members: "+e.message;}
     },
 
-    // FIXED: One handler checks the button's current state on every tap.
-    // This allows Connect and Requested to toggle without refreshing.
     attachProfileActions(container){
       container.querySelectorAll("[data-connect], [data-cancel-connect]").forEach(b=>{
         b.onclick=()=>{
