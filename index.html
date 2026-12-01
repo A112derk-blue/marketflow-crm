@@ -130,6 +130,14 @@ tbody tr:last-child td{border-bottom:0}
 .onboarding-section h3{font-size:13px;margin:0 0 5px}
 .onboarding-actions{display:flex;gap:10px;margin-top:20px}
 .onboarding-actions .btn{flex:1}
+.settings-section{margin-top:18px}
+.settings-section:first-of-type{margin-top:0}
+.settings-section h3{margin-bottom:7px}
+.settings-divider{height:1px;background:var(--line);margin:19px 0}
+.support-request{padding:14px 0;border-bottom:1px solid var(--line)}
+.support-request:last-child{border-bottom:0}
+.support-request p{margin:7px 0;color:#d1d1d6;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.settings-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
 @media(max-width:1050px){.app{grid-template-columns:225px minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-2{grid-template-columns:1fr}.content{padding:24px}}
 @media(max-width:720px){.app{display:block}.sidebar{position:fixed;left:-275px;top:0;width:255px;height:100dvh;min-height:0;max-height:100vh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;transition:left .2s;box-shadow:15px 0 50px #0009}.sidebar.open{left:0}.mobile-menu{display:inline-flex}.topbar{padding:0 15px;height:64px}.content{padding:19px 14px}.page-head{align-items:flex-start;flex-direction:column}.stats{gap:9px}.stat{padding:14px}.stat strong{font-size:23px}.auth-card{padding:24px}.modal-grid{grid-template-columns:1fr}.top-actions .hide-mobile{display:none}.hero{min-height:270px;padding:23px;background-position:60% center}.hero:after{background:linear-gradient(90deg,#101012f5 0%,#101012d9 70%,#10101280 100%)}.hero h1{font-size:29px}.onboarding-card{padding:23px;max-height:calc(100dvh - 24px)}.onboarding-actions{flex-direction:column}}
 @media(max-width:390px){.stats{grid-template-columns:1fr 1fr}.stat strong{font-size:20px}.quick-grid{grid-template-columns:1fr 1fr}.brand-logo{width:165px}}
@@ -240,7 +248,8 @@ const state={
  sb:null,user:null,workspaces:[],workspace:null,page:'dashboard',
  customers:[],deals:[],tasks:[],activities:[],members:[],
  authMode:'login',chart:null,role:'member',entering:false,
- profile:null,accountType:'personal',businessProfile:null
+ profile:null,accountType:'personal',businessProfile:null,
+ supportRequests:[]
 };
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -330,6 +339,7 @@ async function init(){
    state.entering=false;
    state.profile=null;
    state.businessProfile=null;
+   state.supportRequests=[];
    setMenuOpen(false);
    showAuth();
   }else if(session?.user){
@@ -516,6 +526,18 @@ async function loadBusinessProfile(){
  if(error)throw error;
  state.businessProfile=data||null;
  return state.businessProfile;
+}
+
+async function loadSupportRequests(){
+ const {data,error}=await state.sb
+  .from('support_requests')
+  .select('id,request_type,subject,message,reported_user_id,reported_content_id,status,created_at')
+  .eq('user_id',state.user.id)
+  .order('created_at',{ascending:false})
+  .limit(20);
+
+ if(error)throw error;
+ state.supportRequests=data||[];
 }
 
 function renderPersonalOnboarding(){
@@ -816,8 +838,7 @@ async function saveBusinessOnboarding(e){
  }
 }
 
-/* Open the social network after onboarding.
-   The CRM remains available to users who already have a workspace. */
+/* Open the social network after onboarding. */
 async function openMarketFlowNetwork(){
  $('authView').classList.add('hidden');
  $('onboardingView').classList.add('hidden');
@@ -881,8 +902,6 @@ async function enterApp(){
    return;
   }
 
-  /* Personal accounts can skip professional setup.
-     Existing personal users with CRM workspaces keep their CRM access. */
   if(state.user.user_metadata?.mf_onboarding_complete!==true){
    renderPersonalOnboarding();
    showOnboarding();
@@ -1001,9 +1020,19 @@ async function loadWorkspace(){
   :(state.members.find(x=>x.user_id===state.user.id)?.role||'member');
 }
 
-function go(page){
+async function go(page){
  state.page=page;
  setMenuOpen(false);
+
+ if(page==='settings'){
+  try{
+   await loadBusinessProfile();
+   await loadSupportRequests();
+  }catch(err){
+   toast(friendlyError(err),true);
+  }
+ }
+
  render();
 }
 
@@ -1016,7 +1045,7 @@ function render(){
  const titles={
   dashboard:'Dashboard',customers:'Customers',deals:'Deals & pipeline',
   tasks:'Tasks',activity:'Activity',team:'Team',
-  reports:'Reports',settings:'Workspace settings'
+  reports:'Reports',settings:'Settings & support'
  };
 
  $('topTitle').textContent=titles[state.page]||'Dashboard';
@@ -1034,6 +1063,11 @@ function render(){
  $('pageContent').innerHTML=(pages[state.page]||dashboardPage)();
 
  if(state.page==='dashboard')drawChart();
+
+ if(state.page==='settings'){
+  const form=$('supportRequestForm');
+  if(form)form.onsubmit=submitSupportRequest;
+ }
 }
 
 function pageHead(title,sub,button=''){
@@ -1248,15 +1282,275 @@ function reportsPage(){
  </div>`;
 }
 
+/* Settings, privacy and support centre */
 function settingsPage(){
+ const profile=state.profile||{};
+ const business=state.businessProfile;
+ const requests=state.supportRequests||[];
+
+ const supportRows=requests.length?requests.map(r=>`
+  <div class="support-request">
+   <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+    <b>${esc(r.subject)}</b>
+    <span class="pill ${String(r.status).toLowerCase()==='resolved'?'green':'amber'}">${esc(r.status||'submitted')}</span>
+   </div>
+   <div class="helper">${esc(String(r.request_type||'').replace(/_/g,' '))} · ${date(r.created_at)}</div>
+   <p>${esc(r.message)}</p>
+  </div>`).join(''):'<div class="empty">You have not submitted any support requests yet.</div>';
+
  return `
- ${pageHead('Workspace settings','Review your current workspace details.')}
- <div class="panel" style="max-width:650px">
-  <div class="field"><label>WORKSPACE NAME</label><input id="workspaceName" value="${esc(state.workspace.name)}" ${state.role==='owner'?'':'disabled'}></div>
-  <div class="field"><label>WORKSPACE ID</label><input value="${esc(state.workspace.id)}" disabled></div>
-  <div class="field"><label>YOUR ROLE</label><input value="${esc(state.role)}" disabled></div>
+ ${pageHead('Settings & support','Manage your privacy, get help and control your account.')}
+
+ <div class="panel settings-section">
+  <h3>Account & privacy</h3>
+  <p class="helper">Control who can discover your personal and business profiles. These settings are independent of each other.</p>
+
+  <div class="settings-divider"></div>
+
+  <h3>Personal profile visibility</h3>
+  <p class="helper">Your personal profile represents you as an individual on MarketFlow.</p>
+  <div class="field">
+   <label>WHO CAN VIEW YOUR PERSONAL PROFILE?</label>
+   <select id="personalVisibility">
+    <option value="public" ${(profile.visibility||'public')==='public'?'selected':''}>Public — anyone can discover my profile</option>
+    <option value="private" ${profile.visibility==='private'?'selected':''}>Private — only I can view my profile</option>
+   </select>
+  </div>
+  <button class="btn primary" id="savePersonalVisibility" type="button" onclick="window.MF.savePersonalVisibility()">Save personal privacy</button>
+
+  ${business?`
+   <div class="settings-divider"></div>
+   <h3>Business profile visibility</h3>
+   <p class="helper">This setting controls your business profile only. Changing it will not change your personal profile visibility.</p>
+   <div class="field">
+    <label>WHO CAN VIEW YOUR BUSINESS PROFILE?</label>
+    <select id="businessVisibility">
+     <option value="public" ${(business.visibility||'public')==='public'?'selected':''}>Public — anyone can discover this business</option>
+     <option value="private" ${business.visibility==='private'?'selected':''}>Private — only the business owner can view it</option>
+    </select>
+   </div>
+   <button class="btn primary" id="saveBusinessVisibility" type="button" onclick="window.MF.saveBusinessVisibility()">Save business privacy</button>
+  `:`
+   <div class="settings-divider"></div>
+   <h3>Business profile</h3>
+   <p class="helper">You have not created a separate business profile with this account. You can add one when you're ready.</p>
+  `}
+ </div>
+
+ <div class="panel settings-section">
+  <h3>Help & support</h3>
+  <p class="helper">Tell us about a problem, submit a complaint, share feedback or report an account or piece of content.</p>
+
+  <form id="supportRequestForm">
+   <div class="field">
+    <label>WHAT WOULD YOU LIKE TO DO?</label>
+    <select name="request_type" required>
+     <option value="complaint">Submit a complaint</option>
+     <option value="bug">Report a technical problem</option>
+     <option value="feedback">Share feedback or a suggestion</option>
+     <option value="user_report">Report a user</option>
+     <option value="content_report">Report a post or content</option>
+     <option value="other">Other support request</option>
+    </select>
+   </div>
+
+   <div class="field">
+    <label>SUBJECT</label>
+    <input name="subject" maxlength="160" required placeholder="Briefly describe the issue">
+   </div>
+
+   <div class="field">
+    <label>MESSAGE</label>
+    <textarea name="message" rows="5" maxlength="5000" required placeholder="Explain what happened or how we can help..."></textarea>
+   </div>
+
+   <div class="field">
+    <label>REPORTED USER ID <span class="subtle">(ONLY FOR USER REPORTS)</span></label>
+    <input name="reported_user_id" placeholder="Paste the user's account ID if available">
+    <p class="helper">If you're reporting a user, include their account ID. This field must contain a valid UUID when used.</p>
+   </div>
+
+   <div class="field">
+    <label>REPORTED CONTENT ID <span class="subtle">(ONLY FOR CONTENT REPORTS)</span></label>
+    <input name="reported_content_id" maxlength="200" placeholder="Paste the post or content ID if available">
+   </div>
+
+   <button class="btn primary" type="submit">Submit request</button>
+  </form>
+ </div>
+
+ <div class="panel settings-section">
+  <h3>Your support requests</h3>
+  <p class="helper">A record of the latest support requests submitted from your account.</p>
+  ${supportRows}
+ </div>
+
+ <div class="panel settings-section">
+  <h3>Account security</h3>
+  <p class="helper">Your account email is ${esc(state.user?.email||'not available')}. You can request a password reset email or sign out of MarketFlow.</p>
+  <div class="settings-actions">
+   <button class="btn ghost" type="button" onclick="window.MF.sendPasswordReset()">Send password reset email</button>
+   <button class="btn danger" type="button" onclick="window.MF.signOut()">Sign out</button>
+  </div>
+ </div>
+
+ <div class="panel settings-section">
+  <h3>Workspace settings</h3>
+  <p class="helper">These settings apply to your current CRM workspace.</p>
+  <div class="field">
+   <label>WORKSPACE NAME</label>
+   <input id="workspaceName" value="${esc(state.workspace?.name||'')}" ${state.role==='owner'?'':'disabled'}>
+  </div>
+  <div class="field">
+   <label>WORKSPACE ID</label>
+   <input value="${esc(state.workspace?.id||'')}" disabled>
+  </div>
+  <div class="field">
+   <label>YOUR ROLE</label>
+   <input value="${esc(state.role)}" disabled>
+  </div>
   ${state.role==='owner'?'<button class="btn primary" onclick="window.MF.saveWorkspace()">Save workspace name</button>':''}
  </div>`;
+}
+
+async function savePersonalVisibility(){
+ const select=$('personalVisibility');
+ if(!select||!state.user)return;
+
+ const visibility=select.value==='private'?'private':'public';
+ const button=$('savePersonalVisibility');
+ if(button){button.disabled=true;button.textContent='Saving…'}
+
+ try{
+  const {data,error}=await state.sb
+   .from('profiles')
+   .update({visibility})
+   .eq('id',state.user.id)
+   .select('*')
+   .single();
+
+  if(error)throw error;
+
+  state.profile=data;
+  toast('Personal profile privacy updated.');
+ }catch(err){
+  toast(friendlyError(err),true);
+ }finally{
+  if(button){button.disabled=false;button.textContent='Save personal privacy'}
+ }
+}
+
+async function saveBusinessVisibility(){
+ const select=$('businessVisibility');
+ if(!select||!state.user||!state.businessProfile?.id)return;
+
+ const visibility=select.value==='private'?'private':'public';
+ const button=$('saveBusinessVisibility');
+ if(button){button.disabled=true;button.textContent='Saving…'}
+
+ try{
+  const {data,error}=await state.sb
+   .from('business_profiles')
+   .update({visibility,updated_at:new Date().toISOString()})
+   .eq('id',state.businessProfile.id)
+   .eq('user_id',state.user.id)
+   .select('*')
+   .single();
+
+  if(error)throw error;
+
+  state.businessProfile=data;
+  toast('Business profile privacy updated.');
+ }catch(err){
+  toast(friendlyError(err),true);
+ }finally{
+  if(button){button.disabled=false;button.textContent='Save business privacy'}
+ }
+}
+
+async function submitSupportRequest(e){
+ e.preventDefault();
+
+ if(!state.user) {
+  toast('Please sign in again before submitting a request.',true);
+  return;
+ }
+
+ const form=e.target;
+ const values=Object.fromEntries(new FormData(form).entries());
+ const requestType=String(values.request_type||'').trim();
+ const subject=String(values.subject||'').trim();
+ const message=String(values.message||'').trim();
+ const reportedUserId=String(values.reported_user_id||'').trim();
+ const reportedContentId=String(values.reported_content_id||'').trim();
+
+ if(!subject||!message){
+  toast('Please enter a subject and message.',true);
+  return;
+ }
+
+ const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+ if(reportedUserId&&!uuidPattern.test(reportedUserId)){
+  toast('The reported user ID must be a valid account UUID.',true);
+  return;
+ }
+
+ if(requestType==='user_report'&&!reportedUserId){
+  toast('Please provide the reported user ID for a user report.',true);
+  return;
+ }
+
+ if(requestType==='content_report'&&!reportedContentId){
+  toast('Please provide the reported content ID for a content report.',true);
+  return;
+ }
+
+ const submit=form.querySelector('[type=submit]');
+ submit.disabled=true;
+ submit.textContent='Submitting…';
+
+ try{
+  const {error}=await state.sb
+   .from('support_requests')
+   .insert({
+    user_id:state.user.id,
+    request_type:requestType,
+    subject,
+    message,
+    reported_user_id:reportedUserId||null,
+    reported_content_id:reportedContentId||null
+   });
+
+  if(error)throw error;
+
+  await loadSupportRequests();
+  render();
+  toast('Your support request has been submitted.');
+ }catch(err){
+  toast(friendlyError(err),true);
+  submit.disabled=false;
+  submit.textContent='Submit request';
+ }
+}
+
+async function sendPasswordReset(){
+ const email=state.user?.email;
+ if(!email){
+  toast('Your account email address is unavailable.',true);
+  return;
+ }
+
+ try{
+  const {error}=await state.sb.auth.resetPasswordForEmail(email,{
+   redirectTo:window.location.origin
+  });
+
+  if(error)throw error;
+  toast('Password reset email sent. Check your inbox.');
+ }catch(err){
+  toast(friendlyError(err),true);
+ }
 }
 
 function filterRows(){
@@ -1488,6 +1782,11 @@ window.MF={
  exportAll,
  inviteMember,
  saveWorkspace,
+ savePersonalVisibility,
+ saveBusinessVisibility,
+ submitSupportRequest,
+ sendPasswordReset,
+ signOut,
  openNetwork:openMarketFlowNetwork,
  openCRM:async()=>{
   if(!state.user)return;
