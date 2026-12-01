@@ -9,14 +9,156 @@
   const reactions = ["👍", "❤️", "😂", "😮", "😢", "🔥"];
 
   const style = document.createElement("style");
+  style.id = "mf-phase2-comment-avatar-style";
   style.textContent = `
     .mf-reaction-row{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
     .mf-reaction-button{background:#222228;color:#eee;border:1px solid #38383f!important;padding:8px 11px!important}
     .mf-reaction-button.active{background:#382719;color:#ff963d;border:1px solid #ff7200!important}
     .mf-reaction-button:disabled{opacity:.6}
     .mf-comment-highlight{background:#33200f!important;border:1px solid #ff7200!important;border-radius:9px;padding:12px!important}
+
+    .mf-comment{
+      display:flex;
+      align-items:flex-start;
+      gap:9px;
+      padding:10px 8px;
+      border-bottom:1px solid #29292f;
+      min-width:0;
+    }
+
+    .mf-comment-avatar-button{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      flex-shrink:0;
+      width:34px;
+      height:34px;
+      padding:0!important;
+      margin:0;
+      border:0!important;
+      border-radius:50%;
+      background:transparent!important;
+      cursor:pointer;
+      overflow:hidden;
+      line-height:0;
+    }
+
+    .mf-comment-avatar-button .mf-network-avatar,
+    .mf-comment-avatar-button .mf-network-avatar-placeholder{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      width:34px;
+      height:34px;
+      min-width:34px;
+      border-radius:50%;
+      object-fit:cover;
+      font-size:13px;
+    }
+
+    .mf-comment-content{
+      flex:1;
+      min-width:0;
+      overflow-wrap:anywhere;
+    }
+
+    .mf-comment-author{
+      display:inline-block;
+      padding:0!important;
+      margin:0 0 4px;
+      border:0!important;
+      background:transparent!important;
+      color:#f7f7f8!important;
+      font-size:12px;
+      font-weight:800;
+      text-align:left;
+      cursor:pointer;
+    }
+
+    .mf-comment-author:hover{
+      color:#ff963d!important;
+    }
+
+    .mf-comment-text{
+      font-size:12px;
+      line-height:1.5;
+      color:#e5e5e7;
+    }
+
+    .mf-comment .mf-network-muted{
+      font-size:10px;
+      margin-top:4px;
+    }
+
+    .mf-comment-compose{
+      display:flex;
+      gap:7px;
+      padding:10px 4px;
+    }
+
+    .mf-comment-compose input{
+      flex:1;
+      min-width:0;
+    }
+
+    @media(max-width:600px){
+      .mf-comment-avatar-button,
+      .mf-comment-avatar-button .mf-network-avatar,
+      .mf-comment-avatar-button .mf-network-avatar-placeholder{
+        width:31px;
+        height:31px;
+        min-width:31px;
+      }
+
+      .mf-comment{
+        gap:8px;
+        padding:9px 5px;
+      }
+    }
   `;
+
+  const oldStyle = document.getElementById(style.id);
+  if (oldStyle) oldStyle.remove();
   document.head.appendChild(style);
+
+  // Open a member's profile from a comment.
+  async function openCommentProfile(memberId) {
+    if (!memberId) return;
+
+    try {
+      if (typeof network.viewMemberProfile === "function") {
+        await network.viewMemberProfile(memberId);
+      } else if (typeof network.showProfile === "function") {
+        await network.showProfile(memberId);
+      } else {
+        console.warn("MarketFlow profile-opening function was not found.");
+      }
+    } catch (error) {
+      console.error("Could not open commenter's profile:", error);
+    }
+  }
+
+  // Build a clickable comment profile picture.
+  function commentAvatar(profile) {
+    const name = network.escape(profile?.full_name || "MarketFlow member");
+    const avatarUrl = profile?.avatar_url || "";
+    const memberId = network.escape(profile?.id || "");
+
+    const image = avatarUrl
+      ? `<img class="mf-network-avatar" src="${network.escape(avatarUrl)}" alt="${name}">`
+      : `<div class="mf-network-avatar-placeholder">${name.charAt(0).toUpperCase()}</div>`;
+
+    return `
+      <button
+        type="button"
+        class="mf-comment-avatar-button"
+        data-comment-profile="${memberId}"
+        aria-label="View ${name}'s profile"
+        title="View profile">
+        ${image}
+      </button>
+    `;
+  }
 
   // Replace the old Like system with emoji reactions.
   network.renderPostCollection = async function(posts, feed) {
@@ -251,6 +393,8 @@
 
       if (error) throw error;
 
+      input.value = "";
+
       if (post?.user_id) {
         await this.createSocialNotification(post.user_id, "comment", {
           post_id: postId,
@@ -271,8 +415,7 @@
     }
   };
 
-  // Give each comment a permanent target ID.
-  const originalLoadComments = network.loadComments;
+  // Load comments with clickable profile pictures and names.
   network.loadComments = async function(postId, panel) {
     const sb = this.client();
     if (!sb || !panel) return;
@@ -289,29 +432,60 @@
 
       if (error) throw error;
 
-      let profileMap = {};
+      const profileMap = {};
+
       if (comments?.length) {
         const ids = [...new Set(comments.map(c => c.user_id))];
+
         const { data: profiles, error: profileError } = await sb
-          .from("profiles").select("id,full_name").in("id", ids);
+          .from("profiles")
+          .select("id,full_name,avatar_url")
+          .in("id", ids);
 
         if (profileError) throw profileError;
+
         (profiles || []).forEach(p => profileMap[p.id] = p);
       }
 
       panel.innerHTML = `<div class="mf-comments-list">
-        ${comments?.length ? comments.map(c => `
-          <div class="mf-comment" id="mf-comment-${this.escape(c.id)}">
-            <strong>${this.escape(profileMap[c.user_id]?.full_name || "MarketFlow member")}</strong>
-            <div>${this.escape(c.content || "")}</div>
-            <div class="mf-network-muted">${this.escape(new Date(c.created_at).toLocaleString())}</div>
-          </div>
-        `).join("") : '<p class="mf-network-muted">No comments yet. Start the conversation.</p>'}
+        ${comments?.length ? comments.map(c => {
+          const profile = profileMap[c.user_id] || {};
+          const name = this.escape(profile.full_name || "MarketFlow member");
+
+          return `
+            <div class="mf-comment" id="mf-comment-${this.escape(c.id)}">
+              ${commentAvatar(profile)}
+
+              <div class="mf-comment-content">
+                <button
+                  type="button"
+                  class="mf-comment-author"
+                  data-comment-profile="${this.escape(c.user_id)}">
+                  ${name}
+                </button>
+
+                <div class="mf-comment-text">${this.escape(c.content || "")}</div>
+
+                <div class="mf-network-muted">
+                  ${this.escape(new Date(c.created_at).toLocaleString())}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("") : '<p class="mf-network-muted">No comments yet. Start the conversation.</p>'}
       </div>
+
       <div class="mf-comment-compose">
         <input type="text" maxlength="2000" placeholder="Write a comment..." data-comment-input="${this.escape(postId)}">
         <button class="mf-orange" data-submit-comment="${this.escape(postId)}">Send</button>
       </div>`;
+
+      // Make every comment avatar and name open the correct profile.
+      panel.querySelectorAll("[data-comment-profile]").forEach(button => {
+        button.onclick = () => {
+          openCommentProfile(button.dataset.commentProfile);
+        };
+      });
 
       const input = panel.querySelector("[data-comment-input]");
       const send = () => this.submitComment(postId, input, panel);
@@ -323,6 +497,7 @@
           send();
         }
       });
+
     } catch (error) {
       console.error(error);
       panel.textContent = "Could not load comments: " + error.message;
@@ -484,5 +659,5 @@
     }
   };
 
-  console.log("MarketFlow Phase 2 reactions and notification routing loaded.");
+  console.log("MarketFlow Phase 2 reactions, clickable comment profiles and notification routing loaded.");
 })();
