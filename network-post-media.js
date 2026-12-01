@@ -92,7 +92,7 @@
     }
     .mf-media-trim-status {
       font-size:12px;line-height:1.5;color:#ffb36d;margin-top:8px;
-      overflow-wrap:anywhere;
+      overflow-wrap:anywhere;min-height:18px;
     }
     .mf-post-edit-actions { margin-top:10px; }
     .mf-media-modal {
@@ -134,6 +134,8 @@
   let ffmpegInstance = null;
   let ffmpegLoading = null;
   let trimBusy = false;
+  let activeTrimStatus = null;
+  let activeTrimPhase = "";
 
   function revokePreview() {
     if (previewUrl) {
@@ -200,6 +202,19 @@
 
       ffmpeg.on("log", ({ message }) => {
         console.log("[MarketFlow FFmpeg]", message);
+      });
+
+      // Show live processing progress when FFmpeg reports it.
+      ffmpeg.on("progress", ({ progress }) => {
+        if (!activeTrimStatus || !Number.isFinite(progress)) return;
+
+        const percent = Math.min(
+          100,
+          Math.max(0, Math.round(progress * 100))
+        );
+
+        activeTrimStatus.textContent =
+          activeTrimPhase + " " + percent + "%";
       });
 
       let coreBlobURL = null;
@@ -269,6 +284,8 @@
     }
 
     trimBusy = true;
+    activeTrimStatus = status;
+
     let ffmpeg;
     let inputName;
     let outputName;
@@ -292,25 +309,74 @@
         new Uint8Array(await file.arrayBuffer())
       );
 
-      status.textContent = "Trimming video. Please keep this page open...";
+      const duration = end - start;
 
-      const exitCode = await ffmpeg.exec([
-        "-i", inputName,
-        "-ss", start.toFixed(3),
-        "-t", (end - start).toFixed(3),
-        "-map", "0:v:0",
-        "-map", "0:a?",
-        "-c:v", "libx264",
-        "-preset", "ultrafast",
-        "-crf", "23",
-        "-c:a", "aac",
-        "-b:a", "128k",
-        "-movflags", "+faststart",
-        outputName
-      ]);
+      // FIRST ATTEMPT: fast stream-copy trimming.
+      // This avoids re-encoding and is usually much faster.
+      let fastTrimWorked = false;
 
-      if (exitCode !== 0) {
-        throw new Error("FFmpeg could not finish trimming this video.");
+      try {
+        activeTrimPhase = "Trying fast trim...";
+
+        status.textContent =
+          "Trying fast trim. This should be much quicker...";
+
+        const fastExitCode = await ffmpeg.exec([
+          "-ss", start.toFixed(3),
+          "-i", inputName,
+          "-t", duration.toFixed(3),
+          "-map", "0:v:0",
+          "-map", "0:a?",
+          "-c", "copy",
+          "-avoid_negative_ts", "make_zero",
+          "-movflags", "+faststart",
+          outputName
+        ]);
+
+        if (fastExitCode === 0) {
+          const fastData = await ffmpeg.readFile(outputName);
+
+          if (fastData instanceof Uint8Array && fastData.length > 0) {
+            fastTrimWorked = true;
+          }
+        }
+
+      } catch (fastError) {
+        console.warn(
+          "MarketFlow fast trim unavailable; switching to precise trim:",
+          fastError
+        );
+      }
+
+      // SECOND ATTEMPT: precise re-encoding fallback.
+      if (!fastTrimWorked) {
+        try {
+          await ffmpeg.deleteFile(outputName);
+        } catch (_) {}
+
+        activeTrimPhase = "Precise trimming...";
+
+        status.textContent =
+          "Fast trim was unavailable. Switching to precise trimming...";
+
+        const preciseExitCode = await ffmpeg.exec([
+          "-i", inputName,
+          "-ss", start.toFixed(3),
+          "-t", duration.toFixed(3),
+          "-map", "0:v:0",
+          "-map", "0:a?",
+          "-c:v", "libx264",
+          "-preset", "ultrafast",
+          "-crf", "23",
+          "-c:a", "aac",
+          "-b:a", "128k",
+          "-movflags", "+faststart",
+          outputName
+        ]);
+
+        if (preciseExitCode !== 0) {
+          throw new Error("FFmpeg could not finish trimming this video.");
+        }
       }
 
       status.textContent = "Preparing trimmed video...";
@@ -331,15 +397,25 @@
         throw new Error("The trimmed video exceeds the 100 MB limit.");
       }
 
+      if (fastTrimWorked) {
+        status.textContent =
+          "Fast trim completed. Preparing your video...";
+      }
+
       return trimmedFile;
 
     } finally {
+      activeTrimStatus = null;
+      activeTrimPhase = "";
+
       if (ffmpeg && inputName) {
         try { await ffmpeg.deleteFile(inputName); } catch (_) {}
       }
+
       if (ffmpeg && outputName) {
         try { await ffmpeg.deleteFile(outputName); } catch (_) {}
       }
+
       trimBusy = false;
     }
   }
@@ -540,7 +616,6 @@
     let end = 0;
     let dragging = null;
     let previewing = false;
-    let lastTrimmedFile = null;
 
     function updateTimeline() {
       if (!duration) return;
@@ -720,8 +795,6 @@
           end,
           status
         );
-
-        lastTrimmedFile = trimmedFile;
 
         if (typeof onTrimmed === "function") {
           onTrimmed(trimmedFile);
@@ -1080,5 +1153,5 @@
     };
   };
 
-  console.log("MarketFlow modern video trimming tools loaded.");
+  console.log("MarketFlow fast video trimming tools loaded.");
 })();
