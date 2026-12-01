@@ -338,13 +338,30 @@
 },
 
     async renderProfileShell(){
-      if(!this.overlay)return;
-      const content=this.overlay.querySelector("#mfNetworkContent");
-      content.innerHTML=`<div id="mfMyProfile" class="mf-network-status">Loading profile...</div>`;
-      this.overlay.querySelectorAll("[data-section]").forEach(b=>{
-        b.classList.toggle("active",b.dataset.section==="My Profile");
-      });
-    },
+  if(!this.overlay)return;
+
+  const content=this.overlay.querySelector("#mfNetworkContent");
+
+  content.innerHTML=`
+    <div class="mf-network-card">
+      <button class="mf-dark" id="mfProfileBack">← Back</button>
+    </div>
+    <div id="mfMyProfile" class="mf-network-status">Loading profile...</div>
+  `;
+
+  this.overlay.querySelectorAll("[data-section]").forEach(b=>{
+    b.classList.toggle("active",b.dataset.section==="My Profile");
+  });
+
+  const back=this.overlay.querySelector("#mfProfileBack");
+
+  back.onclick=async()=>{
+    const previous=this.navigationHistory.pop()||"Discover";
+    this.viewingProfileId=null;
+    this.activeSection=previous;
+    await this.render();
+  };
+},
 
     async publish(){
       const sb=this.client(),user=this.user();
