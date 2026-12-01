@@ -45,6 +45,12 @@
     .mf-profile-activity-tabs button{flex:1;background:#222228;color:#ddd}
     .mf-profile-activity-tabs button.active{background:#ff7200;color:white}
     .mf-profile-activity-feed{min-height:50px}
+    .mf-profile-share{background:#19191d;border:1px solid #303036;border-radius:12px;padding:14px;margin-top:14px}
+    .mf-profile-share-title{font-weight:800;margin-bottom:5px}
+    .mf-profile-share-buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+    .mf-profile-share-buttons button{background:#29292f;color:#fff}
+    .mf-profile-share-buttons .mf-share-copy{background:#ff7200;color:white}
+    .mf-profile-share-status{font-size:12px;color:#ff963d;margin-top:9px;min-height:16px}
     .mf-chat-row{display:flex;gap:12px;align-items:center;padding:13px 4px;border-bottom:1px solid #303036;cursor:pointer}
     .mf-chat-row:hover{background:#19191d}
     .mf-chat-row-info{flex:1;min-width:0}
@@ -93,6 +99,7 @@
       .mf-network-launcher{right:14px!important;bottom:14px!important;padding:13px 17px!important}
       .mf-message-notification{top:12px;right:12px;width:calc(100vw - 24px)}
       .mf-post-like-row button{padding:9px 10px;font-size:12px}
+      .mf-profile-share-buttons button{flex:1 1 42%;min-width:100px}
     }
   `;
   document.head.appendChild(style);
@@ -105,12 +112,94 @@
     notificationChannel:null,notificationUserId:null,
     notificationSeen:new Set(),notificationToastTimer:null,
     notificationAuthSubscription:null,
+    sharedProfileHandled:false,
 
     escape(value){
       return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
     },
     client(){return window.MF?.sb?.()},
     user(){return window.MF?.user?.()},
+
+    profileShareUrl(profileId){
+      const url=new URL(window.location.href);
+      url.searchParams.set("mf_profile",profileId);
+      url.hash="";
+      return url.toString();
+    },
+    async copyText(text){
+      try{
+        if(navigator.clipboard&&window.isSecureContext){
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      }catch(error){console.warn("Clipboard API unavailable:",error);}
+      try{
+        const field=document.createElement("textarea");
+        field.value=text;
+        field.setAttribute("readonly","");
+        field.style.position="fixed";
+        field.style.opacity="0";
+        field.style.left="-9999px";
+        document.body.appendChild(field);
+        field.select();
+        field.setSelectionRange(0,field.value.length);
+        const copied=document.execCommand("copy");
+        field.remove();
+        return copied;
+      }catch(error){
+        console.warn("Copy fallback failed:",error);
+        return false;
+      }
+    },
+    async copyProfileLink(profileId){
+      const url=this.profileShareUrl(profileId);
+      const copied=await this.copyText(url);
+      const status=this.overlay?.querySelector("#mfProfileShareStatus");
+      if(status)status.textContent=copied?"Profile link copied!":"Could not copy automatically. You can copy the link below.";
+      if(!copied)prompt("Copy your MarketFlow profile link:",url);
+    },
+    shareProfile(platform,profile){
+      const url=this.profileShareUrl(profile.id);
+      const name=profile.full_name||"MarketFlow member";
+      const text=`Connect with ${name} on MarketFlow Network.`;
+      const encodedUrl=encodeURIComponent(url);
+      const encodedText=encodeURIComponent(text);
+      let shareUrl="";
+      if(platform==="whatsapp")shareUrl=`https://wa.me/?text=${encodeURIComponent(text+" "+url)}`;
+      if(platform==="facebook")shareUrl=`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`;
+      if(platform==="x")shareUrl=`https://twitter.com/intent/tweet?text=${encodedText}&url=${encodedUrl}`;
+      if(platform==="telegram")shareUrl=`https://t.me/share/url?url=${encodedUrl}&text=${encodedText}`;
+      if(platform==="native"){
+        if(navigator.share){
+          navigator.share({title:`${name} | MarketFlow`,text,url})
+            .then(()=>{const status=this.overlay?.querySelector("#mfProfileShareStatus");if(status)status.textContent="Share menu opened.";})
+            .catch(error=>{if(error?.name!=="AbortError")console.warn("Native sharing failed:",error);});
+        }else{
+          this.copyProfileLink(profile.id);
+        }
+        return;
+      }
+      if(shareUrl)window.open(shareUrl,"_blank","noopener,noreferrer");
+    },
+    async tryOpenSharedProfile(){
+      if(this.sharedProfileHandled)return;
+      const params=new URLSearchParams(window.location.search);
+      const profileId=params.get("mf_profile");
+      const user=this.user();
+      if(!profileId||!user)return;
+      this.sharedProfileHandled=true;
+      try{
+        if(!this.overlay)await this.open();
+        this.navigationHistory=[];
+        this.chatUserId=null;
+        this.viewingProfileId=profileId;
+        this.activeSection="My Profile";
+        await this.render();
+      }catch(error){
+        this.sharedProfileHandled=false;
+        console.error("Could not open shared profile:",error);
+      }
+    },
 
     pushHistory(){
       try{history.pushState({marketFlowNetwork:true,depth:this.navigationHistory.length},"","#marketflow-network");this.historyActive=true;}
@@ -266,6 +355,19 @@
         <div class="mf-profile-name">${name}</div><div>${this.escape(p.headline||"Add your professional headline")}</div>
         ${p.location?`<div class="mf-network-muted">📍 ${this.escape(p.location)}</div>`:""}</div>
         ${isOwn?`<div class="mf-network-actions"><button class="mf-orange" id="mfEditProfile">Edit Profile</button></div>`:`<div class="mf-network-actions"><button class="mf-orange" id="mfProfileMessage">Send Message</button></div>`}
+        <div class="mf-profile-share">
+          <div class="mf-profile-share-title">Share this profile</div>
+          <div class="mf-network-muted">Help people discover this MarketFlow member.</div>
+          <div class="mf-profile-share-buttons">
+            <button class="mf-share-copy" id="mfCopyProfileLink">Copy Profile Link</button>
+            <button data-share-platform="whatsapp">WhatsApp</button>
+            <button data-share-platform="facebook">Facebook</button>
+            <button data-share-platform="x">X</button>
+            <button data-share-platform="telegram">Telegram</button>
+            <button data-share-platform="native">More Options</button>
+          </div>
+          <div id="mfProfileShareStatus" class="mf-profile-share-status"></div>
+        </div>
         <hr class="mf-network-divider"><h3>About</h3><div class="mf-profile-preview">${this.escape(p.bio||"No biography added yet.")}</div>
         <hr class="mf-network-divider"><h3>Skills & Expertise</h3><div class="mf-profile-preview">${this.escape(p.skills||"Not added yet.")}</div>
         <hr class="mf-network-divider"><h3>Professional Experience</h3><div class="mf-profile-preview">${this.escape(p.experience||"Not added yet.")}</div>
@@ -281,6 +383,10 @@
         </div>`;
       const edit=area.querySelector("#mfEditProfile");if(edit)edit.onclick=()=>this.editProfile(p);
       const message=area.querySelector("#mfProfileMessage");if(message)message.onclick=()=>this.openConversation(p.id);
+      const copy=area.querySelector("#mfCopyProfileLink");if(copy)copy.onclick=()=>this.copyProfileLink(p.id);
+      area.querySelectorAll("[data-share-platform]").forEach(button=>{
+        button.onclick=()=>this.shareProfile(button.dataset.sharePlatform,p);
+      });
       area.querySelectorAll("[data-profile-activity]").forEach(button=>{
         button.onclick=async()=>{
           this.profileActivityType=button.dataset.profileActivity;
@@ -858,6 +964,7 @@
     }
     const user=network.user();
     if(user){
+      await network.tryOpenSharedProfile();
       await network.startMessageNotifications();
       await network.updateSocialNotificationCount();
     }else if(network.notificationUserId)await network.stopMessageNotifications();
