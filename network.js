@@ -77,9 +77,13 @@
     },
 
     async navigate(section){
-      this.activeSection=section;
-      await this.render();
-    },
+  if(this.activeSection!==section){
+    this.navigationHistory.push(this.activeSection);
+  }
+  this.viewingProfileId=null;
+  this.activeSection=section;
+  await this.render();
+},
 
     async render(){
       if(!this.overlay)return;
