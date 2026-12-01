@@ -1,3 +1,4 @@
+
 (() => {
   const style = document.createElement("style");
   style.textContent = `
@@ -760,17 +761,41 @@
     },
 
     profileCard(p,connection,currentUserId){
-      const name=this.escape(p.full_name||"MarketFlow member"),headline=this.escape(p.headline||"MarketFlow member");
-      const avatar=p.avatar_url?`<img class="mf-network-avatar" src="${this.escape(p.avatar_url)}" alt="">`:`<div class="mf-network-avatar-placeholder">${this.escape((p.full_name||"M").charAt(0).toUpperCase())}</div>`;
+      const name=this.escape(p.full_name||"MarketFlow member");
+      const headline=this.escape(p.headline||"MarketFlow member");
+      const avatar=p.avatar_url
+        ?`<img class="mf-network-avatar" src="${this.escape(p.avatar_url)}" alt="">`
+        :`<div class="mf-network-avatar-placeholder">${this.escape((p.full_name||"M").charAt(0).toUpperCase())}</div>`;
+
       let action="";
-      if(!connection)action=`<button class="mf-orange" data-connect="${this.escape(p.id)}">Connect</button>`;
-      else if(connection.status==="accepted")action=`<button class="mf-dark" disabled>Connected ✓</button>`;
-      else if(connection.status==="pending"&&connection.requester_id===currentUserId)action=`<button class="mf-dark" disabled>Request sent</button>`;
-      else if(connection.status==="pending")action=`<button class="mf-dark" disabled>Respond to request below</button>`;
-      else action=`<button class="mf-dark" disabled>Request declined</button>`;
-      return `<div class="mf-network-card"><div class="mf-network-profile">${avatar}<div class="mf-network-profile-info"><div class="mf-network-profile-name">${name}</div><div class="mf-network-muted">${headline}</div>${p.location?`<div class="mf-network-muted">${this.escape(p.location)}</div>`:""}</div></div>
-        ${p.bio?`<div class="mf-network-profile-bio">${this.escape(p.bio)}</div>`:""}<div class="mf-network-actions">
-        <button class="mf-dark" data-view-profile="${this.escape(p.id)}">View Profile</button><button class="mf-orange" data-message-member="${this.escape(p.id)}">Message</button>${action}</div></div>`;
+      if(!connection){
+        action=`<button class="mf-orange" data-connect="${this.escape(p.id)}">Connect</button>`;
+      }else if(connection.status==="accepted"){
+        action=`<button class="mf-dark" disabled>Connected ✓</button>`;
+      }else if(connection.status==="pending"&&connection.requester_id===currentUserId){
+        action=`<button class="mf-dark" data-cancel-connect="${this.escape(p.id)}">Requested</button>`;
+      }else if(connection.status==="pending"){
+        action=`<button class="mf-dark" disabled>Respond to request below</button>`;
+      }else{
+        action=`<button class="mf-dark" disabled>Request declined</button>`;
+      }
+
+      return `<div class="mf-network-card">
+        <div class="mf-network-profile">
+          ${avatar}
+          <div class="mf-network-profile-info">
+            <div class="mf-network-profile-name">${name}</div>
+            <div class="mf-network-muted">${headline}</div>
+            ${p.location?`<div class="mf-network-muted">${this.escape(p.location)}</div>`:""}
+          </div>
+        </div>
+        ${p.bio?`<div class="mf-network-profile-bio">${this.escape(p.bio)}</div>`:""}
+        <div class="mf-network-actions">
+          <button class="mf-dark" data-view-profile="${this.escape(p.id)}">View Profile</button>
+          <button class="mf-orange" data-message-member="${this.escape(p.id)}">Message</button>
+          ${action}
+        </div>
+      </div>`;
     },
     async loadDiscover(term=""){
       const sb=this.client(),user=this.user(),results=this.overlay?.querySelector("#mfDiscoverResults");if(!sb||!user||!results)return;
@@ -786,19 +811,91 @@
       }catch(e){console.error(e);results.textContent="Could not find members: "+e.message;}
     },
     attachProfileActions(container){
-      container.querySelectorAll("[data-connect]").forEach(b=>b.onclick=()=>this.sendConnection(b.dataset.connect));
+      container.querySelectorAll("[data-connect]").forEach(b=>{
+        b.onclick=()=>{
+          if(b.disabled)return;
+          this.sendConnection(b.dataset.connect,b);
+        };
+      });
+      container.querySelectorAll("[data-cancel-connect]").forEach(b=>{
+        b.onclick=()=>{
+          if(b.disabled)return;
+          this.cancelConnectionRequest(b.dataset.cancelConnect,b);
+        };
+      });
       container.querySelectorAll("[data-view-profile]").forEach(b=>b.onclick=()=>this.viewMemberProfile(b.dataset.viewProfile));
       container.querySelectorAll("[data-message-member]").forEach(b=>b.onclick=()=>this.openConversation(b.dataset.messageMember));
     },
-    async sendConnection(receiverId){
-      const sb=this.client(),user=this.user();if(!sb||!user)return;
+    async sendConnection(receiverId,button){
+      const sb=this.client(),user=this.user();
+      if(!sb||!user||!button||button.disabled)return;
+
+      button.disabled=true;
+      const originalText=button.textContent;
+      button.textContent="Sending...";
+
       try{
-        const {data:connection,error}=await sb.from("connections").insert({requester_id:user.id,receiver_id:receiverId,status:"pending"}).select("id").single();
+        const {data:connection,error}=await sb.from("connections")
+          .insert({requester_id:user.id,receiver_id:receiverId,status:"pending"})
+          .select("id").single();
+
         if(error)throw error;
+
+        button.classList.remove("mf-orange");
+        button.classList.add("mf-dark");
+        button.textContent="Requested";
+        button.removeAttribute("data-connect");
+        button.setAttribute("data-cancel-connect",receiverId);
+        button.disabled=false;
+
         await this.createSocialNotification(receiverId,"connection_request",{connection_id:connection.id});
-        alert("Connection request sent!");await this.loadDiscover(this.overlay.querySelector("#mfMemberSearch")?.value||"");
         await this.updateSocialNotificationCount();
-      }catch(e){alert("Could not send request: "+e.message);}
+      }catch(e){
+        console.error("Could not send connection request:",e);
+        button.textContent=originalText||"Connect";
+        button.disabled=false;
+      }
+    },
+    async cancelConnectionRequest(receiverId,button){
+      const sb=this.client(),user=this.user();
+      if(!sb||!user||!button||button.disabled)return;
+
+      button.disabled=true;
+      const originalText=button.textContent;
+      button.textContent="Cancelling...";
+
+      try{
+        const {data:connection,error:findError}=await sb.from("connections")
+          .select("id")
+          .eq("requester_id",user.id)
+          .eq("receiver_id",receiverId)
+          .eq("status","pending")
+          .maybeSingle();
+
+        if(findError)throw findError;
+        if(!connection)throw new Error("Pending request not found.");
+
+        const {error}=await sb.from("connections")
+          .delete()
+          .eq("id",connection.id)
+          .eq("requester_id",user.id)
+          .eq("status","pending");
+
+        if(error)throw error;
+
+        button.classList.remove("mf-dark");
+        button.classList.add("mf-orange");
+        button.textContent="Connect";
+        button.removeAttribute("data-cancel-connect");
+        button.setAttribute("data-connect",receiverId);
+        button.disabled=false;
+
+        await this.updateSocialNotificationCount();
+      }catch(e){
+        console.error("Could not cancel connection request:",e);
+        button.textContent=originalText||"Requested";
+        button.disabled=false;
+      }
     },
     async loadIncomingRequests(){
       const sb=this.client(),user=this.user(),box=this.overlay?.querySelector("#mfIncomingRequests");if(!sb||!user||!box)return;
