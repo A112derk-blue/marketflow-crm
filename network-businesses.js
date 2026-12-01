@@ -646,5 +646,72 @@
     }
   };
 
+  // Connect personal profiles to their owner's actual business storefront.
+  network.openBusinessStorefrontForOwner = async function(ownerId) {
+    const sb = network.client();
+    if (!sb || !ownerId) return;
+
+    try {
+      const { data: profile, error: profileError } = await sb
+        .from("business_profiles")
+        .select("*")
+        .eq("user_id", ownerId)
+        .eq("visibility", "public")
+        .maybeSingle();
+
+      if (profileError) throw profileError;
+
+      if (!profile) {
+        alert("This member has no public business profile.");
+        return;
+      }
+
+      const { data: businesses, error: businessError } = await sb
+        .from("businesses")
+        .select("*")
+        .eq("owner_id", ownerId);
+
+      if (businessError) throw businessError;
+
+      if (!businesses || !businesses.length) {
+        alert("No business storefront is available.");
+        return;
+      }
+
+      const profileName = (profile.business_name || "").trim().toLowerCase();
+
+      let business = businesses.find(item =>
+        (item.name || "").trim().toLowerCase() === profileName
+      );
+
+      if (!business && businesses.length === 1) {
+        business = businesses[0];
+      }
+
+      if (!business) {
+        alert("Could not identify the correct business storefront.");
+        return;
+      }
+
+      network.saveNavigation();
+      network.chatUserId = null;
+      network.viewingProfileId = null;
+      network.activeSection = "Businesses";
+
+      state.section = "businesses";
+      state.search = "";
+
+      await network.render();
+
+      state.businesses = [{ ...business, profile }];
+
+      await openStorefront(business.id);
+
+    } catch (error) {
+      console.error("Could not open business storefront:", error);
+      alert("Could not open this business: " + error.message);
+    }
+  };
+
   console.info("MarketFlow Businesses marketplace extension loaded.");
 })();
