@@ -1,4 +1,3 @@
-
 (() => {
   const style = document.createElement("style");
   style.textContent = `
@@ -51,6 +50,13 @@
     .mf-profile-share-buttons button{background:#29292f;color:#fff}
     .mf-profile-share-buttons .mf-share-copy{background:#ff7200;color:white}
     .mf-profile-share-status{font-size:12px;color:#ff963d;margin-top:9px;min-height:16px}
+    .mf-post-share-panel{display:none;background:#19191d;border:1px solid #303036;border-radius:12px;padding:13px;margin-top:12px}
+    .mf-post-share-panel.open{display:block}
+    .mf-post-share-title{font-weight:800;margin-bottom:5px}
+    .mf-post-share-buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+    .mf-post-share-buttons button{background:#29292f;color:#fff}
+    .mf-post-share-buttons button.mf-post-share-copy{background:#ff7200;color:#fff}
+    .mf-post-share-status{font-size:12px;color:#ff963d;margin-top:9px;min-height:16px}
     .mf-chat-row{display:flex;gap:12px;align-items:center;padding:13px 4px;border-bottom:1px solid #303036;cursor:pointer}
     .mf-chat-row:hover{background:#19191d}
     .mf-chat-row-info{flex:1;min-width:0}
@@ -100,6 +106,7 @@
       .mf-message-notification{top:12px;right:12px;width:calc(100vw - 24px)}
       .mf-post-like-row button{padding:9px 10px;font-size:12px}
       .mf-profile-share-buttons button{flex:1 1 42%;min-width:100px}
+      .mf-post-share-buttons button{flex:1 1 42%;min-width:100px}
     }
   `;
   document.head.appendChild(style);
@@ -113,6 +120,7 @@
     notificationSeen:new Set(),notificationToastTimer:null,
     notificationAuthSubscription:null,
     sharedProfileHandled:false,
+    sharedPostHandled:false,
 
     escape(value){
       return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -122,7 +130,15 @@
 
     profileShareUrl(profileId){
       const url=new URL(window.location.href);
+      url.searchParams.delete("mf_post");
       url.searchParams.set("mf_profile",profileId);
+      url.hash="";
+      return url.toString();
+    },
+    postShareUrl(postId){
+      const url=new URL(window.location.href);
+      url.searchParams.delete("mf_profile");
+      url.searchParams.set("mf_post",postId);
       url.hash="";
       return url.toString();
     },
@@ -181,6 +197,43 @@
       }
       if(shareUrl)window.open(shareUrl,"_blank","noopener,noreferrer");
     },
+
+    togglePostShare(postId){
+      const panel=this.overlay?.querySelector(`[data-post-share-panel="${postId}"]`);
+      if(!panel)return;
+      panel.classList.toggle("open");
+    },
+    async copyPostLink(postId){
+      const url=this.postShareUrl(postId);
+      const copied=await this.copyText(url);
+      const status=this.overlay?.querySelector(`[data-post-share-status="${postId}"]`);
+      if(status)status.textContent=copied?"Post link copied!":"Could not copy automatically. You can copy the link below.";
+      if(!copied)prompt("Copy this MarketFlow post link:",url);
+    },
+    sharePost(platform,post){
+      const url=this.postShareUrl(post.id);
+      const text="Check out this post on MarketFlow Network.";
+      const encodedUrl=encodeURIComponent(url);
+      const encodedText=encodeURIComponent(text);
+      const status=this.overlay?.querySelector(`[data-post-share-status="${post.id}"]`);
+      let shareUrl="";
+      if(platform==="whatsapp")shareUrl=`https://wa.me/?text=${encodeURIComponent(text+" "+url)}`;
+      if(platform==="facebook")shareUrl=`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`;
+      if(platform==="x")shareUrl=`https://twitter.com/intent/tweet?text=${encodedText}&url=${encodedUrl}`;
+      if(platform==="telegram")shareUrl=`https://t.me/share/url?url=${encodedUrl}&text=${encodedText}`;
+      if(platform==="native"){
+        if(navigator.share){
+          navigator.share({title:"MarketFlow post",text,url})
+            .then(()=>{if(status)status.textContent="Share menu opened.";})
+            .catch(error=>{if(error?.name!=="AbortError")console.warn("Native post sharing failed:",error);});
+        }else{
+          this.copyPostLink(post.id);
+        }
+        return;
+      }
+      if(shareUrl)window.open(shareUrl,"_blank","noopener,noreferrer");
+    },
+
     async tryOpenSharedProfile(){
       if(this.sharedProfileHandled)return;
       const params=new URLSearchParams(window.location.search);
@@ -198,6 +251,44 @@
       }catch(error){
         this.sharedProfileHandled=false;
         console.error("Could not open shared profile:",error);
+      }
+    },
+    async tryOpenSharedPost(){
+      if(this.sharedPostHandled)return;
+      const params=new URLSearchParams(window.location.search);
+      const postId=params.get("mf_post");
+      const user=this.user();
+      if(!postId||!user)return;
+      this.sharedPostHandled=true;
+      try{
+        if(!this.overlay)await this.open();
+        this.navigationHistory=[];
+        this.chatUserId=null;
+        this.viewingProfileId=null;
+        this.activeSection="Home";
+        await this.render();
+
+        const sb=this.client();
+        const feed=this.overlay?.querySelector("#mfFeed");
+        if(!sb||!feed)throw new Error("The post feed is unavailable.");
+
+        feed.textContent="Opening shared post...";
+        const {data:post,error}=await sb.from("posts").select("*").eq("id",postId).maybeSingle();
+        if(error)throw error;
+        if(!post){
+          feed.innerHTML='<p class="mf-network-muted">This post could not be found. It may have been deleted or may not be available to your account.</p>';
+          return;
+        }
+        await this.renderPostCollection([post],feed);
+        requestAnimationFrame(()=>{
+          const card=feed.querySelector(`[data-post-card="${postId}"]`);
+          if(card)card.scrollIntoView({behavior:"smooth",block:"start"});
+        });
+      }catch(error){
+        console.error("Could not open shared post:",error);
+        const feed=this.overlay?.querySelector("#mfFeed");
+        if(feed)feed.textContent="Could not open this post: "+error.message;
+        this.sharedPostHandled=false;
       }
     },
 
@@ -623,7 +714,7 @@
         const media=post.media_type==="image"&&post.media_url?`<img class="mf-network-media" src="${this.escape(post.media_url)}" alt="Post image">`:post.media_type==="video"&&post.media_url?`<video class="mf-network-media" src="${this.escape(post.media_url)}" controls playsinline></video>`:"";
         const del=user&&post.user_id===user.id?`<div class="mf-network-post-actions"><button class="mf-delete" data-delete-post="${this.escape(post.id)}">Delete post</button></div>`:"";
         const isLiked=liked.has(post.id),isReposted=reposted.has(post.id),isBookmarked=bookmarked.has(post.id);
-        return `<article class="mf-network-card">
+        return `<article class="mf-network-card" id="mf-post-${this.escape(post.id)}" data-post-card="${this.escape(post.id)}">
           <div class="mf-post-person" data-view-profile="${this.escape(post.user_id)}">${avatar}<div class="mf-network-profile-info">
             <div class="mf-network-profile-name">${name}</div><div class="mf-network-muted">${this.escape(p.headline||"")}</div>
             <div class="mf-network-muted">${this.escape(new Date(post.created_at).toLocaleString())}</div>
@@ -634,6 +725,20 @@
             <button class="mf-social-button" data-toggle-comments="${this.escape(post.id)}">💬 Comment</button><span class="mf-social-count" data-comment-count="${this.escape(post.id)}">${comments[post.id]||0}</span>
             <button class="mf-social-button ${isReposted?"selected":""}" data-repost-post="${this.escape(post.id)}">${isReposted?"↻ Reposted":"↻ Repost"}</button><span class="mf-social-count">${reposts[post.id]||0}</span>
             <button class="mf-social-button ${isBookmarked?"selected":""}" data-bookmark-post="${this.escape(post.id)}">${isBookmarked?"★ Saved":"☆ Bookmark"}</button>
+            <button class="mf-social-button" data-toggle-post-share="${this.escape(post.id)}">↗ Share</button>
+          </div>
+          <div class="mf-post-share-panel" data-post-share-panel="${this.escape(post.id)}">
+            <div class="mf-post-share-title">Share this post</div>
+            <div class="mf-network-muted">Share this exact post with people outside MarketFlow.</div>
+            <div class="mf-post-share-buttons">
+              <button class="mf-post-share-copy" data-copy-post-link="${this.escape(post.id)}">Copy Post Link</button>
+              <button data-share-post-platform="whatsapp" data-post-id="${this.escape(post.id)}">WhatsApp</button>
+              <button data-share-post-platform="facebook" data-post-id="${this.escape(post.id)}">Facebook</button>
+              <button data-share-post-platform="x" data-post-id="${this.escape(post.id)}">X</button>
+              <button data-share-post-platform="telegram" data-post-id="${this.escape(post.id)}">Telegram</button>
+              <button data-share-post-platform="native" data-post-id="${this.escape(post.id)}">More Options</button>
+            </div>
+            <div class="mf-post-share-status" data-post-share-status="${this.escape(post.id)}"></div>
           </div>
           <div class="mf-comments-panel" data-comments-panel="${this.escape(post.id)}"></div>${del}
         </article>`;
@@ -644,6 +749,14 @@
       feed.querySelectorAll("[data-repost-post]").forEach(b=>b.onclick=()=>this.toggleRepost(b.dataset.repostPost,b));
       feed.querySelectorAll("[data-bookmark-post]").forEach(b=>b.onclick=()=>this.toggleBookmark(b.dataset.bookmarkPost,b));
       feed.querySelectorAll("[data-view-profile]").forEach(b=>b.onclick=()=>this.viewMemberProfile(b.dataset.viewProfile));
+      feed.querySelectorAll("[data-toggle-post-share]").forEach(b=>b.onclick=()=>this.togglePostShare(b.dataset.togglePostShare));
+      feed.querySelectorAll("[data-copy-post-link]").forEach(b=>b.onclick=()=>this.copyPostLink(b.dataset.copyPostLink));
+      feed.querySelectorAll("[data-share-post-platform]").forEach(b=>{
+        b.onclick=()=>{
+          const post=posts.find(p=>p.id===b.dataset.postId);
+          if(post)this.sharePost(b.dataset.sharePostPlatform,post);
+        };
+      });
     },
 
     profileCard(p,connection,currentUserId){
@@ -965,6 +1078,7 @@
     const user=network.user();
     if(user){
       await network.tryOpenSharedProfile();
+      await network.tryOpenSharedPost();
       await network.startMessageNotifications();
       await network.updateSocialNotificationCount();
     }else if(network.notificationUserId)await network.stopMessageNotifications();
