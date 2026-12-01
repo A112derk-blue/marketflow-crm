@@ -318,19 +318,24 @@
     },
 
     async viewMemberProfile(id){
-      const sb=this.client();
-      if(!sb)return;
-      this.activeSection="My Profile";
-      await this.renderProfileShell();
-      const area=this.overlay?.querySelector("#mfMyProfile");
-      try{
-        const {data:p,error}=await sb.from("profiles").select("*").eq("id",id).single();
-        if(error)throw error;
-        this.showProfile(p,false);
-      }catch(e){
-        if(area)area.textContent="Could not load this profile: "+e.message;
-      }
-    },
+  const sb=this.client();
+  if(!sb)return;
+
+  this.navigationHistory.push(this.activeSection);
+  this.viewingProfileId=id;
+  this.activeSection="My Profile";
+
+  await this.renderProfileShell();
+
+  const area=this.overlay?.querySelector("#mfMyProfile");
+  try{
+    const {data:p,error}=await sb.from("profiles").select("*").eq("id",id).single();
+    if(error)throw error;
+    this.showProfile(p,false);
+  }catch(e){
+    if(area)area.textContent="Could not load this profile: "+e.message;
+  }
+},
 
     async renderProfileShell(){
       if(!this.overlay)return;
