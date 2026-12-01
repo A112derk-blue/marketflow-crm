@@ -49,6 +49,8 @@
     overlay:null,
     selectedFile:null,
     activeSection:"Home",
+    navigationHistory:[],
+    viewingProfileId:null,
 
     escape(value){
       return String(value ?? "").replace(/[&<>"']/g,c=>({
