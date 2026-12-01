@@ -41,6 +41,10 @@
     .mf-profile-name{font-size:24px;font-weight:900;margin-top:10px}
     .mf-profile-label{display:block;font-size:13px;color:#ff963d;margin-top:12px}
     .mf-profile-preview{white-space:pre-wrap;line-height:1.6;color:#ddd}
+    .mf-profile-activity-tabs{display:flex;gap:8px;border-bottom:1px solid #303036;padding-bottom:12px;margin-bottom:14px}
+    .mf-profile-activity-tabs button{flex:1;background:#222228;color:#ddd}
+    .mf-profile-activity-tabs button.active{background:#ff7200;color:white}
+    .mf-profile-activity-feed{min-height:50px}
     .mf-chat-row{display:flex;gap:12px;align-items:center;padding:13px 4px;border-bottom:1px solid #303036;cursor:pointer}
     .mf-chat-row:hover{background:#19191d}
     .mf-chat-row-info{flex:1;min-width:0}
@@ -90,6 +94,7 @@
   const network = {
     overlay:null,selectedFile:null,activeSection:"Home",
     navigationHistory:[],viewingProfileId:null,chatUserId:null,
+    profileActivityType:"posts",
     previousBodyOverflow:"",historyActive:false,handlingPopState:false,
     notificationChannel:null,notificationUserId:null,
     notificationSeen:new Set(),notificationToastTimer:null,
@@ -235,6 +240,7 @@
     showProfile(p,isOwn=false){
       const area=this.overlay?.querySelector("#mfMyProfile");if(!area)return;
       const name=this.escape(p.full_name||"MarketFlow member"),initial=this.escape((p.full_name||"M").charAt(0).toUpperCase());
+      this.profileActivityType="posts";
       area.innerHTML=`<div class="mf-network-card">
         ${p.cover_image_url?`<img class="mf-profile-cover" src="${this.escape(p.cover_image_url)}" alt="Cover image">`:`<div class="mf-profile-cover"></div>`}
         <div style="padding-left:12px">${p.avatar_url?`<img class="mf-profile-avatar" src="${this.escape(p.avatar_url)}" alt="Profile photo">`:`<div class="mf-profile-placeholder">${initial}</div>`}
@@ -245,9 +251,55 @@
         <hr class="mf-network-divider"><h3>Skills & Expertise</h3><div class="mf-profile-preview">${this.escape(p.skills||"Not added yet.")}</div>
         <hr class="mf-network-divider"><h3>Professional Experience</h3><div class="mf-profile-preview">${this.escape(p.experience||"Not added yet.")}</div>
         ${p.company?`<p><b>Company:</b> ${this.escape(p.company)}</p>`:""}
-        ${p.website?`<p><b>Website:</b> <a href="${this.escape(p.website)}" target="_blank" rel="noopener noreferrer" style="color:#ff963d">${this.escape(p.website)}</a></p>`:""}</div>`;
+        ${p.website?`<p><b>Website:</b> <a href="${this.escape(p.website)}" target="_blank" rel="noopener noreferrer" style="color:#ff963d">${this.escape(p.website)}</a></p>`:""}</div>
+        <div class="mf-network-card">
+          <h3>Activity</h3>
+          <div class="mf-profile-activity-tabs">
+            <button class="active" data-profile-activity="posts">Posts</button>
+            <button data-profile-activity="reposts">Reposts</button>
+          </div>
+          <div id="mfProfileActivity" class="mf-profile-activity-feed mf-network-status">Loading activity...</div>
+        </div>`;
       const edit=area.querySelector("#mfEditProfile");if(edit)edit.onclick=()=>this.editProfile(p);
       const message=area.querySelector("#mfProfileMessage");if(message)message.onclick=()=>this.openConversation(p.id);
+      area.querySelectorAll("[data-profile-activity]").forEach(button=>{
+        button.onclick=async()=>{
+          this.profileActivityType=button.dataset.profileActivity;
+          area.querySelectorAll("[data-profile-activity]").forEach(tab=>tab.classList.toggle("active",tab===button));
+          await this.loadProfileActivity(p.id,this.profileActivityType);
+        };
+      });
+      this.loadProfileActivity(p.id,"posts");
+    },
+    async loadProfileActivity(profileId,type="posts"){
+      const sb=this.client(),feed=this.overlay?.querySelector("#mfProfileActivity");
+      if(!sb||!feed)return;
+      this.profileActivityType=type;
+      feed.textContent=type==="posts"?"Loading posts...":"Loading reposts...";
+      try{
+        if(type==="posts"){
+          const {data:posts,error}=await sb.from("posts").select("*").eq("user_id",profileId).order("created_at",{ascending:false}).limit(50);
+          if(error)throw error;
+          await this.renderPostCollection(posts||[],feed);
+          return;
+        }
+        const {data:reposts,error}=await sb.from("post_reposts").select("post_id,created_at").eq("user_id",profileId).order("created_at",{ascending:false}).limit(50);
+        if(error)throw error;
+        if(!reposts?.length){
+          feed.innerHTML='<p class="mf-network-muted">No reposts yet.</p>';
+          return;
+        }
+        const ids=reposts.map(item=>item.post_id);
+        const {data:posts,error:postError}=await sb.from("posts").select("*").in("id",ids);
+        if(postError)throw postError;
+        const postMap={};
+        (posts||[]).forEach(post=>postMap[post.id]=post);
+        const orderedPosts=ids.map(id=>postMap[id]).filter(Boolean);
+        await this.renderPostCollection(orderedPosts,feed);
+      }catch(e){
+        console.error(e);
+        feed.textContent="Could not load "+(type==="posts"?"posts":"reposts")+": "+e.message;
+      }
     },
     editProfile(p){
       const area=this.overlay?.querySelector("#mfMyProfile");if(!area)return;
@@ -316,7 +368,11 @@
       }catch(e){alert("Could not delete your post: "+e.message);}
     },
     async refreshCurrentFeed(){
-      if(this.activeSection==="Bookmarks")await this.loadBookmarks();else await this.loadFeed();
+      if(this.activeSection==="Bookmarks")await this.loadBookmarks();
+      else if(this.activeSection==="My Profile"){
+        const profileId=this.viewingProfileId||this.user()?.id;
+        if(profileId)await this.loadProfileActivity(profileId,this.profileActivityType||"posts");
+      }else await this.loadFeed();
     },
 
     async toggleLike(postId,button){
@@ -643,7 +699,7 @@
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",addLauncher);
   else addLauncher();
 
-  const notificationStartup=setInterval(async()=>{
+  setInterval(async()=>{
     const sb=network.client();if(!sb)return;
     if(!network.notificationAuthSubscription&&sb.auth){
       const {data}=sb.auth.onAuthStateChange((event,session)=>{
