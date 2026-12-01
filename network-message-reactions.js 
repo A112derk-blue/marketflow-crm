@@ -1,26 +1,43 @@
 
 (() => {
+  "use strict";
+
   const network = window.MarketFlowNetwork;
 
   if (!network) {
-    console.error("MarketFlow Network must load before message reactions.");
+    console.error(
+      "MarketFlow: network-phase2.js must load before message reactions."
+    );
     return;
   }
 
+  if (network.__compactMessagingInstalled) {
+    console.warn("MarketFlow compact messaging is already installed.");
+    return;
+  }
+
+  network.__compactMessagingInstalled = true;
+
+  const EMOJIS = ["👍", "❤️", "😂", "😮", "😢", "🔥"];
+
   /* =========================================
-     MARKETFLOW EXTRA-COMPACT CHAT DESIGN
+     COMPACT CHAT STYLING
   ========================================= */
 
+  const STYLE_ID = "mf-compact-message-reactions-style";
+
+  document.getElementById(STYLE_ID)?.remove();
+
   const style = document.createElement("style");
-  style.id = "mf-compact-message-reactions-style";
+  style.id = STYLE_ID;
 
   style.textContent = `
     #mfMessagesArea {
       display: flex;
       flex-direction: column;
-      min-height: 180px;
-      height: min(52vh, 460px);
-      max-height: calc(100dvh - 210px);
+      min-height: 170px;
+      height: min(48vh, 420px);
+      max-height: calc(100dvh - 190px);
       flex: 1 1 auto;
       overflow: hidden;
       box-sizing: border-box;
@@ -33,22 +50,22 @@
       box-sizing: border-box;
     }
 
-    /* Compact conversation header */
+    /* Conversation header */
 
     #mfMessagesArea .mf-network-profile {
       display: flex;
       align-items: center;
       gap: 7px;
-      padding: 5px 8px;
-      min-height: 40px;
+      min-height: 37px;
+      padding: 4px 7px;
       flex-shrink: 0;
     }
 
     #mfMessagesArea .mf-network-avatar,
     #mfMessagesArea .mf-network-avatar-placeholder {
-      width: 28px;
-      height: 28px;
-      min-width: 28px;
+      width: 27px;
+      height: 27px;
+      min-width: 27px;
       border-radius: 50%;
     }
 
@@ -59,8 +76,8 @@
 
     #mfMessagesArea .mf-network-profile-name {
       font-size: 11px;
-      font-weight: 700;
       line-height: 1.2;
+      font-weight: 700;
     }
 
     #mfMessagesArea .mf-network-profile-info .mf-network-muted {
@@ -78,7 +95,7 @@
       flex-shrink: 0;
     }
 
-    /* Message area */
+    /* Conversation layout */
 
     #mfMessagesArea .mf-chat-window {
       display: flex;
@@ -101,12 +118,12 @@
       overscroll-behavior-y: contain;
       -webkit-overflow-scrolling: touch;
       touch-action: pan-y;
-      padding: 6px 7px 5px;
-      gap: 5px;
+      padding: 5px 7px;
+      gap: 4px;
       scroll-behavior: smooth;
     }
 
-    /* Smaller message bubbles */
+    /* Message bubbles */
 
     #mfMessagesArea .mf-chat-bubble {
       width: fit-content;
@@ -134,12 +151,11 @@
       line-height: 1.1;
     }
 
-    /* Compact reaction controls */
+    /* Reaction button */
 
     #mfMessagesArea .mf-message-reaction-tools {
       display: flex;
       align-items: center;
-      gap: 3px;
       margin-top: 3px;
     }
 
@@ -147,21 +163,23 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      min-width: 23px;
       min-height: 19px;
-      min-width: 25px;
       padding: 2px 5px;
       border-radius: 12px;
       border: 1px solid rgba(255,255,255,.1);
       background: rgba(0,0,0,.14);
       color: inherit;
-      font-size: 9px;
+      font-size: 11px;
       line-height: 1;
       cursor: pointer;
     }
 
     #mfMessagesArea .mf-message-reaction-tools button:active {
-      transform: scale(.96);
+      transform: scale(.95);
     }
+
+    /* Emoji picker */
 
     #mfMessagesArea .mf-message-reaction-picker {
       display: none;
@@ -201,6 +219,8 @@
       border-color: #ff7200;
     }
 
+    /* Reaction counts */
+
     #mfMessagesArea .mf-message-reaction-summary {
       display: flex;
       flex-wrap: wrap;
@@ -222,7 +242,7 @@
       line-height: 1;
     }
 
-    /* Slim message composer */
+    /* Message composer */
 
     #mfMessagesArea .mf-chat-compose {
       display: flex;
@@ -273,17 +293,16 @@
     @media (max-width: 600px) {
       #mfMessagesArea {
         height: calc(100dvh - 290px);
-        min-height: 180px;
-        max-height: 460px;
+        min-height: 170px;
+        max-height: 420px;
       }
 
       #mfMessagesArea .mf-chat-bubble {
         max-width: 84%;
-        font-size: 11px;
       }
 
       #mfMessagesArea .mf-chat-messages {
-        padding: 5px 6px 4px;
+        padding: 4px 5px;
         gap: 4px;
       }
 
@@ -305,22 +324,14 @@
     }
   `;
 
-  const oldStyle = document.getElementById(
-    "mf-compact-message-reactions-style"
-  );
-
-  if (oldStyle) oldStyle.remove();
-
   document.head.appendChild(style);
 
-  const emojis = ["👍", "❤️", "😂", "😮", "😢", "🔥"];
+  /* =========================================
+     REAL-TIME REACTION CHANNEL
+  ========================================= */
 
   network.messageReactionChannel = null;
   network.messageReactionChannelUser = null;
-
-  /* =========================================
-     REAL-TIME REACTION UPDATES
-  ========================================= */
 
   network.ensureMessageReactionChannel = async function(memberId) {
     const sb = this.client();
@@ -349,7 +360,7 @@
           schema: "public",
           table: "message_reactions"
         },
-        async () => {
+        async payload => {
           if (
             this.activeSection === "Messages" &&
             this.chatUserId === memberId
@@ -373,7 +384,7 @@
     const sb = this.client();
     const user = this.user();
 
-    if (!sb || !user || !emojis.includes(emoji)) return;
+    if (!sb || !user || !EMOJIS.includes(emoji)) return;
 
     if (button) button.disabled = true;
 
@@ -420,15 +431,15 @@
       await this.renderConversation(this.chatUserId);
 
     } catch (error) {
-      console.error("Message reaction error:", error);
-      alert("Could not update message reaction: " + error.message);
+      console.error("MarketFlow reaction error:", error);
+      alert("Could not update reaction: " + error.message);
 
       if (button) button.disabled = false;
     }
   };
 
   /* =========================================
-     RENDER CONVERSATION
+     CONVERSATION RENDERER
   ========================================= */
 
   network.renderConversation = async function(memberId) {
@@ -466,8 +477,10 @@
       /* Mark incoming messages as read */
 
       const unread = messageList
-        .filter(m => m.recipient_id === user.id && !m.read_at)
-        .map(m => m.id);
+        .filter(message =>
+          message.recipient_id === user.id && !message.read_at
+        )
+        .map(message => message.id);
 
       if (unread.length) {
         const { error: readError } = await sb
@@ -481,7 +494,7 @@
 
       /* Load reactions */
 
-      const messageIds = messageList.map(m => m.id);
+      const messageIds = messageList.map(message => message.id);
       let reactions = [];
 
       if (messageIds.length) {
@@ -497,15 +510,15 @@
 
       const reactionMap = {};
 
-      reactions.forEach(r => {
-        if (!reactionMap[r.message_id]) {
-          reactionMap[r.message_id] = [];
+      reactions.forEach(reaction => {
+        if (!reactionMap[reaction.message_id]) {
+          reactionMap[reaction.message_id] = [];
         }
 
-        reactionMap[r.message_id].push(r);
+        reactionMap[reaction.message_id].push(reaction);
       });
 
-      /* Conversation header */
+      /* Header */
 
       const name = this.escape(
         person.full_name || "MarketFlow member"
@@ -518,7 +531,6 @@
       area.innerHTML = `
         <div class="mf-network-profile">
           ${avatar}
-
           <div class="mf-network-profile-info">
             <div class="mf-network-profile-name">${name}</div>
             <div class="mf-network-muted">
@@ -533,14 +545,16 @@
           <div class="mf-chat-messages" id="mfChatMessages">
             ${
               messageList.length
-                ? messageList.map(m => {
-                    const mine = m.sender_id === user.id;
-                    const messageReactions = reactionMap[m.id] || [];
+                ? messageList.map(message => {
+                    const mine = message.sender_id === user.id;
+                    const messageReactions =
+                      reactionMap[message.id] || [];
+
                     const counts = {};
 
-                    messageReactions.forEach(r => {
-                      counts[r.reaction] =
-                        (counts[r.reaction] || 0) + 1;
+                    messageReactions.forEach(reaction => {
+                      counts[reaction.reaction] =
+                        (counts[reaction.reaction] || 0) + 1;
                     });
 
                     const summary = Object.entries(counts)
@@ -550,18 +564,18 @@
                       .join("");
 
                     const myReaction = messageReactions.find(
-                      r => r.user_id === user.id
+                      reaction => reaction.user_id === user.id
                     )?.reaction;
 
                     return `
                       <div class="mf-chat-bubble ${mine ? "mine" : ""}">
                         <div class="mf-chat-message-content">
-                          ${this.escape(m.content)}
+                          ${this.escape(message.content || "")}
                         </div>
 
                         <div class="mf-chat-time-small">
                           ${this.escape(
-                            new Date(m.created_at).toLocaleString()
+                            new Date(message.created_at).toLocaleString()
                           )}
                         </div>
 
@@ -578,21 +592,21 @@
                         <div class="mf-message-reaction-tools">
                           <button
                             type="button"
-                            data-message-react-toggle="${this.escape(m.id)}"
-                            aria-label="Open message reactions"
+                            data-message-react-toggle="${this.escape(message.id)}"
+                            aria-label="React to message"
                             aria-expanded="false"
                           >${myReaction || "☺"}</button>
                         </div>
 
                         <div
                           class="mf-message-reaction-picker"
-                          data-message-react-picker="${this.escape(m.id)}"
+                          data-message-react-picker="${this.escape(message.id)}"
                         >
-                          ${emojis.map(emoji => `
+                          ${EMOJIS.map(emoji => `
                             <button
                               type="button"
                               class="${myReaction === emoji ? "selected" : ""}"
-                              data-message-id="${this.escape(m.id)}"
+                              data-message-id="${this.escape(message.id)}"
                               data-message-emoji="${emoji}"
                               aria-label="React with ${emoji}"
                             >${emoji}</button>
@@ -634,15 +648,15 @@
         "[data-message-react-toggle]"
       ).forEach(button => {
         button.onclick = () => {
-          const id = button.dataset.messageReactToggle;
+          const messageId = button.dataset.messageReactToggle;
 
           const picker = area.querySelector(
-            `[data-message-react-picker="${id}"]`
+            `[data-message-react-picker="${messageId}"]`
           );
 
           if (!picker) return;
 
-          const willOpen = !picker.classList.contains("open");
+          const shouldOpen = !picker.classList.contains("open");
 
           area.querySelectorAll(
             ".mf-message-reaction-picker.open"
@@ -654,26 +668,28 @@
             item.setAttribute("aria-expanded", "false");
           });
 
-          if (willOpen) {
+          if (shouldOpen) {
             picker.classList.add("open");
             button.setAttribute("aria-expanded", "true");
           }
         };
       });
 
-      /* Select emoji */
+      /* Emoji selection */
 
       area.querySelectorAll(
         "[data-message-emoji]"
       ).forEach(button => {
-        button.onclick = () => this.toggleMessageReaction(
-          button.dataset.messageId,
-          button.dataset.messageEmoji,
-          button
-        );
+        button.onclick = () => {
+          this.toggleMessageReaction(
+            button.dataset.messageId,
+            button.dataset.messageEmoji,
+            button
+          );
+        };
       });
 
-      /* Send messages */
+      /* Message sending */
 
       const send = area.querySelector("#mfSendMessage");
       const input = area.querySelector("#mfMessageText");
@@ -693,18 +709,20 @@
 
       const chat = area.querySelector("#mfChatMessages");
 
-      chat.scrollTop = chat.scrollHeight;
+      if (chat) {
+        chat.scrollTop = chat.scrollHeight;
+      }
 
       await this.ensureMessageReactionChannel(memberId);
       await this.updateUnreadMessageCount();
 
     } catch (error) {
-      console.error(error);
+      console.error("MarketFlow conversation error:", error);
 
       area.textContent =
         "Could not open this conversation: " + error.message;
     }
   };
 
-  console.log("MarketFlow extra-compact message reactions loaded.");
+  console.log("MarketFlow compact messaging installed successfully.");
 })();
