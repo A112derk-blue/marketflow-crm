@@ -7,6 +7,11 @@
     return;
   }
 
+  const MAX_MEDIA_SIZE = 100 * 1024 * 1024;
+  const FFMPEG_SCRIPT = "/vendor/ffmpeg/ffmpeg.js";
+  const FFMPEG_CORE_BASE =
+    "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd";
+
   const style = document.createElement("style");
   style.textContent = `
     .mf-media-tools { margin-top:12px; }
@@ -48,15 +53,246 @@
     }
     .mf-media-muted {font-size:12px;color:#aaa;line-height:1.6}
     .mf-media-danger {color:#ffaaaa;font-size:13px;margin:12px 0}
+    .mf-media-trim button:disabled,
+    .mf-media-modal button:disabled {
+      opacity:.55;cursor:wait;
+    }
   `;
   document.head.appendChild(style);
 
   let previewUrl = null;
+  let ffmpegInstance = null;
+  let ffmpegLoading = null;
+  let trimBusy = false;
 
   function revokePreview() {
     if (previewUrl) {
       URL.revokeObjectURL(previewUrl);
       previewUrl = null;
+    }
+  }
+
+  function createBlobURL(url, mimeType) {
+    return fetch(url).then(response => {
+      if (!response.ok) {
+        throw new Error("Could not download the FFmpeg processing engine.");
+      }
+      return response.blob();
+    }).then(blob => URL.createObjectURL(
+      new Blob([blob], { type: mimeType })
+    ));
+  }
+
+  function loadFFmpegScript() {
+    if (window.FFmpegWASM?.FFmpeg) {
+      return Promise.resolve();
+    }
+
+    if (window.__mfFFmpegScriptPromise) {
+      return window.__mfFFmpegScriptPromise;
+    }
+
+    window.__mfFFmpegScriptPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = FFMPEG_SCRIPT;
+      script.async = true;
+
+      script.onload = () => {
+        if (window.FFmpegWASM?.FFmpeg) {
+          resolve();
+        } else {
+          reject(new Error("FFmpeg loader did not initialise correctly."));
+        }
+      };
+
+      script.onerror = () => {
+        window.__mfFFmpegScriptPromise = null;
+        reject(new Error(
+          "Could not load the MarketFlow FFmpeg loader. Check the uploaded files."
+        ));
+      };
+
+      document.head.appendChild(script);
+    });
+
+    return window.__mfFFmpegScriptPromise;
+  }
+
+  async function getFFmpeg() {
+    if (ffmpegInstance?.loaded) return ffmpegInstance;
+    if (ffmpegLoading) return ffmpegLoading;
+
+    ffmpegLoading = (async () => {
+      await loadFFmpegScript();
+
+      const FFmpegClass = window.FFmpegWASM?.FFmpeg;
+
+      if (!FFmpegClass) {
+        throw new Error("FFmpeg is unavailable in this browser.");
+      }
+
+      const ffmpeg = new FFmpegClass();
+
+      ffmpeg.on("log", ({ message }) => {
+        console.log("[MarketFlow FFmpeg]", message);
+      });
+
+      let coreBlobURL = null;
+      let wasmBlobURL = null;
+
+      try {
+        coreBlobURL = await createBlobURL(
+          `${FFMPEG_CORE_BASE}/ffmpeg-core.js`,
+          "text/javascript"
+        );
+
+        wasmBlobURL = await createBlobURL(
+          `${FFMPEG_CORE_BASE}/ffmpeg-core.wasm`,
+          "application/wasm"
+        );
+
+        await ffmpeg.load({
+          coreURL: coreBlobURL,
+          wasmURL: wasmBlobURL
+        });
+
+        ffmpegInstance = ffmpeg;
+        return ffmpeg;
+
+      } catch (error) {
+        try {
+          ffmpeg.terminate();
+        } catch (_) {}
+
+        throw error;
+
+      } finally {
+        if (coreBlobURL) URL.revokeObjectURL(coreBlobURL);
+        if (wasmBlobURL) URL.revokeObjectURL(wasmBlobURL);
+      }
+    })();
+
+    try {
+      return await ffmpegLoading;
+    } finally {
+      ffmpegLoading = null;
+    }
+  }
+
+  function getInputExtension(file) {
+    const name = (file.name || "").toLowerCase();
+    const match = name.match(/\.([a-z0-9]{2,5})$/);
+
+    if (match) return match[1];
+
+    const types = {
+      "video/mp4": "mp4",
+      "video/webm": "webm",
+      "video/quicktime": "mov",
+      "video/x-matroska": "mkv",
+      "video/3gpp": "3gp",
+      "video/x-msvideo": "avi",
+      "video/mpeg": "mpeg"
+    };
+
+    return types[file.type] || "mp4";
+  }
+
+  async function trimVideoWithFFmpeg(file, start, end, status) {
+    if (trimBusy) {
+      throw new Error("Another video is currently being processed.");
+    }
+
+    if (file.size > MAX_MEDIA_SIZE) {
+      throw new Error("This video exceeds the 100 MB media limit.");
+    }
+
+    trimBusy = true;
+
+    let ffmpeg;
+    let inputName;
+    let outputName;
+
+    try {
+      status.textContent =
+        "Loading video processor. The first load may take a little time...";
+
+      ffmpeg = await getFFmpeg();
+
+      status.textContent = "Preparing your video...";
+
+      const extension = getInputExtension(file);
+      const unique = Date.now() + "-" +
+        Math.random().toString(36).slice(2, 8);
+
+      inputName = `mf-input-${unique}.${extension}`;
+      outputName = `mf-trimmed-${unique}.mp4`;
+
+      await ffmpeg.writeFile(
+        inputName,
+        new Uint8Array(await file.arrayBuffer())
+      );
+
+      status.textContent = "Trimming video. Please keep this page open...";
+
+      const duration = end - start;
+
+      const exitCode = await ffmpeg.exec([
+        "-i", inputName,
+        "-ss", start.toFixed(3),
+        "-t", duration.toFixed(3),
+        "-map", "0:v:0",
+        "-map", "0:a?",
+        "-c:v", "libx264",
+        "-preset", "ultrafast",
+        "-crf", "23",
+        "-c:a", "aac",
+        "-b:a", "128k",
+        "-movflags", "+faststart",
+        outputName
+      ]);
+
+      if (exitCode !== 0) {
+        throw new Error("FFmpeg could not finish trimming this video.");
+      }
+
+      status.textContent = "Preparing trimmed video...";
+
+      const data = await ffmpeg.readFile(outputName);
+
+      if (!(data instanceof Uint8Array) || !data.length) {
+        throw new Error("The trimmed video is empty.");
+      }
+
+      const trimmedFile = new File(
+        [data],
+        `marketflow-trimmed-${Date.now()}.mp4`,
+        {
+          type: "video/mp4",
+          lastModified: Date.now()
+        }
+      );
+
+      if (trimmedFile.size > MAX_MEDIA_SIZE) {
+        throw new Error("The trimmed video exceeds the 100 MB limit.");
+      }
+
+      return trimmedFile;
+
+    } finally {
+      if (ffmpeg && inputName) {
+        try {
+          await ffmpeg.deleteFile(inputName);
+        } catch (_) {}
+      }
+
+      if (ffmpeg && outputName) {
+        try {
+          await ffmpeg.deleteFile(outputName);
+        } catch (_) {}
+      }
+
+      trimBusy = false;
     }
   }
 
@@ -86,28 +322,37 @@
         <input id="mfTrimStart" type="number" min="0" step="0.1" value="0">
         <label>End time (seconds)</label>
         <input id="mfTrimEnd" type="number" min="0" step="0.1">
-        <button type="button" id="mfTrimButton">Create trimmed video</button>
+        <button type="button" id="mfTrimButton">
+          Create trimmed video
+        </button>
         <p class="mf-media-muted" id="mfTrimStatus"></p>
       </div>
     `;
 
     const video = container.querySelector("#mfMediaPreviewVideo");
+    const startInput = container.querySelector("#mfTrimStart");
+    const endInput = container.querySelector("#mfTrimEnd");
+    const trimButton = container.querySelector("#mfTrimButton");
+    const status = container.querySelector("#mfTrimStatus");
+    const info = container.querySelector("#mfTrimInfo");
 
     video.onloadedmetadata = () => {
-      container.querySelector("#mfTrimEnd").value =
-        video.duration.toFixed(1);
+      if (!Number.isFinite(video.duration)) {
+        info.textContent = "Could not read this video's duration.";
+        return;
+      }
 
-      container.querySelector("#mfTrimEnd").max = video.duration;
-      container.querySelector("#mfTrimStart").max = video.duration;
+      endInput.value = video.duration.toFixed(1);
+      endInput.max = video.duration;
+      startInput.max = video.duration;
 
-      container.querySelector("#mfTrimInfo").textContent =
+      info.textContent =
         "Original duration: " + video.duration.toFixed(1) + " seconds.";
     };
 
-    container.querySelector("#mfTrimButton").onclick = async () => {
-      const status = container.querySelector("#mfTrimStatus");
-      const start = Number(container.querySelector("#mfTrimStart").value);
-      const end = Number(container.querySelector("#mfTrimEnd").value);
+    trimButton.onclick = async () => {
+      const start = Number(startInput.value);
+      const end = Number(endInput.value);
 
       if (
         !Number.isFinite(start) ||
@@ -120,192 +365,54 @@
         return;
       }
 
-      if (!video.captureStream || !window.MediaRecorder) {
-        status.textContent =
-          "Video trimming is not supported by this browser. Please select a shorter video instead.";
+      if (file.size > MAX_MEDIA_SIZE) {
+        status.textContent = "Maximum media size is 100 MB.";
         return;
       }
 
-      const button = container.querySelector("#mfTrimButton");
-      button.disabled = true;
-      status.textContent = "Creating trimmed video...";
-
-      let stream = null;
-      let frameCallbackId = null;
-      let safetyTimer = null;
-      let finished = false;
+      trimButton.disabled = true;
 
       try {
-        const mimeTypes = [
-          "video/webm;codecs=vp9,opus",
-          "video/webm;codecs=vp8,opus",
-          "video/webm"
-        ];
-
-        const mime = mimeTypes.find(type =>
-          MediaRecorder.isTypeSupported(type)
-        );
-
-        if (!mime) {
-          throw new Error("No supported video recording format.");
-        }
-
-        video.pause();
-
-        await new Promise((resolve, reject) => {
-          const timeout = setTimeout(
-            () => reject(new Error("Video seeking timed out.")),
-            10000
-          );
-
-          const onSeeked = () => {
-            clearTimeout(timeout);
-            resolve();
-          };
-
-          video.addEventListener("seeked", onSeeked, { once: true });
-          video.currentTime = start;
-
-          if (Math.abs(video.currentTime - start) < 0.01 && video.readyState >= 2) {
-            clearTimeout(timeout);
-            resolve();
-          }
-        });
-
-        stream = video.captureStream();
-
-        const recorder = new MediaRecorder(stream, { mimeType });
-        const chunks = [];
-
-        const recording = new Promise((resolve, reject) => {
-          recorder.ondataavailable = event => {
-            if (event.data && event.data.size) {
-              chunks.push(event.data);
-            }
-          };
-
-          recorder.onerror = () => {
-            reject(new Error("Video recording failed."));
-          };
-
-          recorder.onstop = resolve;
-        });
-
-        const stopAtEnd = () => {
-          if (finished) return;
-          finished = true;
-
-          video.pause();
-
-          if (recorder.state !== "inactive") {
-            recorder.stop();
-          }
-        };
-
-        // Main stop condition: use the actual video timestamp.
-        const checkVideoTime = () => {
-          if (finished) return;
-
-          if (video.currentTime >= end) {
-            stopAtEnd();
-            return;
-          }
-
-          if (video.requestVideoFrameCallback) {
-            frameCallbackId = video.requestVideoFrameCallback(
-              (now, metadata) => {
-                if (metadata.mediaTime >= end) {
-                  stopAtEnd();
-                } else {
-                  checkVideoTime();
-                }
-              }
-            );
-          }
-        };
-
-        // Fallback for browsers without requestVideoFrameCallback.
-        video.ontimeupdate = () => {
-          if (video.currentTime >= end) {
-            stopAtEnd();
-          }
-        };
-
-        video.onended = stopAtEnd;
-
-        recorder.start(100);
-
-        // Safety fallback if the browser stops advancing video time.
-        safetyTimer = setTimeout(() => {
-          stopAtEnd();
-        }, Math.max(10000, (end - start) * 3000 + 10000));
-
-        await video.play();
-
-        checkVideoTime();
-
-        await recording;
-
-        if (safetyTimer) clearTimeout(safetyTimer);
-
-        if (
-          frameCallbackId !== null &&
-          video.cancelVideoFrameCallback
-        ) {
-          video.cancelVideoFrameCallback(frameCallbackId);
-        }
-
-        video.pause();
-        video.ontimeupdate = null;
-        video.onended = null;
-
-        stream.getTracks().forEach(track => track.stop());
-
-        const blob = new Blob(chunks, { type: mime });
-
-        if (!blob.size) {
-          throw new Error("The trimmed video is empty.");
-        }
-
-        const trimmedFile = new File(
-          [blob],
-          "marketflow-trimmed-" + Date.now() + ".webm",
-          { type: mime }
+        const trimmedFile = await trimVideoWithFFmpeg(
+          file,
+          start,
+          end,
+          status
         );
 
         onTrimmed(trimmedFile);
 
         status.textContent =
-          "Trimmed video ready. Selected section: " +
+          "Trim complete! Selected section: " +
           start.toFixed(1) + "s to " + end.toFixed(1) + "s.";
 
       } catch (error) {
-        if (safetyTimer) clearTimeout(safetyTimer);
-
-        if (
-          frameCallbackId !== null &&
-          video.cancelVideoFrameCallback
-        ) {
-          video.cancelVideoFrameCallback(frameCallbackId);
-        }
-
-        video.pause();
-        video.ontimeupdate = null;
-        video.onended = null;
-
-        if (stream) {
-          stream.getTracks().forEach(track => track.stop());
-        }
-
-        status.textContent =
-          error.message + " You can still choose a shorter video.";
-
         console.error("MarketFlow video trimming:", error);
+        status.textContent =
+          (error.message || "Video trimming failed.") +
+          " Your original video is still available.";
 
       } finally {
-        button.disabled = false;
+        trimButton.disabled = false;
       }
     };
+  }
+
+  function validateMediaFile(file) {
+    if (!file) return "Choose a file first.";
+
+    if (
+      !file.type.startsWith("image/") &&
+      !file.type.startsWith("video/")
+    ) {
+      return "Choose an image or video.";
+    }
+
+    if (file.size > MAX_MEDIA_SIZE) {
+      return "Maximum media size is 100 MB.";
+    }
+
+    return null;
   }
 
   // Enhance the existing new-post composer.
@@ -343,13 +450,19 @@
     const showFile = file => {
       if (!file) return;
 
+      const problem = validateMediaFile(file);
+
+      if (problem) {
+        alert(problem);
+        return;
+      }
+
       this.selectedFile = file;
       fileName.textContent = "Selected: " + file.name;
 
       makePreview(file, preview, trimmed => {
         this.selectedFile = trimmed;
         fileName.textContent = "Selected: " + trimmed.name;
-
         makePreview(trimmed, preview, () => {});
       });
 
@@ -357,11 +470,17 @@
     };
 
     photo?.addEventListener("change", () => {
-      if (photo.files?.[0]) showFile(photo.files[0]);
+      if (photo.files?.[0]) {
+        if (video) video.value = "";
+        showFile(photo.files[0]);
+      }
     });
 
     video?.addEventListener("change", () => {
-      if (video.files?.[0]) showFile(video.files[0]);
+      if (video.files?.[0]) {
+        if (photo) photo.value = "";
+        showFile(video.files[0]);
+      }
     });
 
     remove.onclick = () => {
@@ -427,6 +546,25 @@
     });
   };
 
+  function getMarketFlowStoragePath(publicUrl) {
+    if (!publicUrl) return null;
+
+    try {
+      const url = new URL(publicUrl);
+      const marker = "/storage/v1/object/public/marketflow-media/";
+      const index = url.pathname.indexOf(marker);
+
+      if (index === -1) return null;
+
+      return decodeURIComponent(
+        url.pathname.slice(index + marker.length)
+      );
+
+    } catch (_) {
+      return null;
+    }
+  }
+
   n.closeMediaPostEditor = function() {
     revokePreview();
     this.overlay?.querySelector("#mfMediaPostEditor")?.remove();
@@ -481,6 +619,7 @@
     const fileInput = modal.querySelector("#mfEditFile");
     const preview = modal.querySelector("#mfEditPreview");
     const remove = modal.querySelector("#mfRemoveMedia");
+    const status = modal.querySelector("#mfEditStatus");
 
     let selectedFile = null;
 
@@ -491,18 +630,10 @@
 
       if (!selectedFile) return;
 
-      if (
-        !selectedFile.type.startsWith("image/") &&
-        !selectedFile.type.startsWith("video/")
-      ) {
-        alert("Choose an image or video.");
-        fileInput.value = "";
-        selectedFile = null;
-        return;
-      }
+      const problem = validateMediaFile(selectedFile);
 
-      if (selectedFile.size > 100 * 1024 * 1024) {
-        alert("Maximum media size is 100 MB.");
+      if (problem) {
+        alert(problem);
         fileInput.value = "";
         selectedFile = null;
         return;
@@ -528,9 +659,8 @@
 
     modal.querySelector("#mfSaveEdit").onclick = async () => {
       const sb = this.client();
-      const user = this.user();
+      const currentUser = this.user();
       const button = modal.querySelector("#mfSaveEdit");
-      const status = modal.querySelector("#mfEditStatus");
       const content = modal.querySelector("#mfEditText").value.trim();
 
       if (
@@ -551,10 +681,13 @@
 
       try {
         if (selectedFile) {
+          const problem = validateMediaFile(selectedFile);
+          if (problem) throw new Error(problem);
+
           const ext = selectedFile.name.split(".").pop() || "file";
 
           newPath =
-            `${user.id}/posts/${Date.now()}-${Math.random().toString(36).slice(2,7)}.${ext}`;
+            `${currentUser.id}/posts/${Date.now()}-${Math.random().toString(36).slice(2,7)}.${ext}`;
 
           const { error: uploadError } = await sb.storage
             .from("marketflow-media")
@@ -583,19 +716,21 @@
             media_type: mediaType
           })
           .eq("id", post.id)
-          .eq("user_id", user.id);
+          .eq("user_id", currentUser.id);
 
         if (error) throw error;
 
         if (post.media_url && (selectedFile || remove.checked)) {
-          const oldPath = this.getStoragePath(post.media_url);
+          const oldPath = getMarketFlowStoragePath(post.media_url);
 
           if (oldPath) {
             const { error: cleanupError } = await sb.storage
               .from("marketflow-media")
               .remove([oldPath]);
 
-            if (cleanupError) console.warn(cleanupError);
+            if (cleanupError) {
+              console.warn("Old media cleanup warning:", cleanupError);
+            }
           }
         }
 
