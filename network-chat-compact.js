@@ -70,6 +70,8 @@
       flex-direction: column;
       height: min(65vh, 620px);
       min-height: 300px;
+      box-sizing: border-box;
+      padding-bottom: 20px;
     }
 
     #mfMessagesArea .mf-chat-messages {
@@ -199,6 +201,7 @@
       gap: 6px;
       padding: 9px 0 2px;
       border-top: 1px solid #29292f;
+      flex-shrink: 0;
     }
 
     #mfMessagesArea .mf-chat-compose textarea {
@@ -264,6 +267,7 @@
       #mfMessagesArea .mf-chat-window {
         height: 68vh;
         min-height: 280px;
+        padding-bottom: calc(26px + env(safe-area-inset-bottom, 0px));
       }
 
       #mfMessagesArea .mf-chat-message {
@@ -286,9 +290,9 @@
     }
   `;
 
-  if (!document.getElementById(style.id)) {
-    document.head.appendChild(style);
-  }
+  const existingStyle = document.getElementById(style.id);
+  if (existingStyle) existingStyle.remove();
+  document.head.appendChild(style);
 
   /* =========================================
      MESSAGE REACTIONS
@@ -515,13 +519,11 @@
         </div>
       `;
 
-      /* Back to inbox */
       area.querySelector("#mfChatBack").onclick = async () => {
         this.chatUserId = null;
         await this.renderInbox();
       };
 
-      /* Send message using the existing system */
       const input = area.querySelector("#mfMessageText");
       const send = area.querySelector("#mfSendMessage");
 
@@ -536,7 +538,6 @@
         }
       });
 
-      /* Open and close reaction picker */
       area.querySelectorAll("[data-toggle-message-picker]").forEach(button => {
         button.onclick = () => {
           const id = button.dataset.toggleMessagePicker;
@@ -548,7 +549,6 @@
         };
       });
 
-      /* Add, change or remove reactions */
       area.querySelectorAll("[data-message-react]").forEach(button => {
         button.onclick = () => {
           this.toggleMessageReaction(
