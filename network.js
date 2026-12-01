@@ -2,8 +2,7 @@
 (() => {
   const style = document.createElement("style");
   style.textContent = `
-    .mf-network-launcher{position:fixed;right:18px;bottom:18px;z-index:9998;background:#ff7200;color:white;border:0;border-radius:30px;padding:14px 20px;font-weight:800;cursor:pointer;box-shadow:0 8px 30px #0008}
-    .mf-network-overlay{position:fixed;inset:0;z-index:9999;background:#09090b;color:#f7f7f8;overflow:auto;font-family:Arial,sans-serif}
+    .mf-network-overlay{position:fixed;inset:0;z-index:9999;background:#09090b;color:#f7f7f8;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;font-family:Arial,sans-serif}
     .mf-network{max-width:850px;margin:auto;padding:18px}
     .mf-network-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0 20px;border-bottom:1px solid #303036}
     .mf-network-title{font-size:23px;font-weight:900}
@@ -14,7 +13,7 @@
     .mf-dark{background:#222228;color:#fff}
     .mf-delete{background:#3a1717;color:#ff7777}
     .mf-network-back{background:#222228;color:white;font-size:14px}
-    .mf-network-tabs{display:flex;gap:8px;overflow-x:auto;padding:15px 0}
+    .mf-network-tabs{display:flex;gap:8px;overflow-x:auto;padding:15px 0;overscroll-behavior-x:contain}
     .mf-network-tabs button{white-space:nowrap;background:#19191d;color:#ddd}
     .mf-network-tabs button.active{background:#ff7200;color:white}
     .mf-network-card{background:#121215;border:1px solid #303036;border-radius:15px;padding:17px;margin:14px 0}
@@ -56,6 +55,12 @@
     .mf-chat-compose{display:flex;gap:8px;align-items:flex-end;border-top:1px solid #303036;padding-top:12px}
     .mf-chat-compose textarea{min-height:48px;max-height:120px;margin:0;flex:1}
     .mf-chat-compose button{min-height:48px}
+    .mf-post-person{display:flex;gap:12px;align-items:center;cursor:pointer;min-width:0}
+    .mf-post-person:hover .mf-network-profile-name{color:#ff963d}
+    .mf-post-like-row{display:flex;align-items:center;gap:10px;margin-top:13px;padding-top:12px;border-top:1px solid #303036}
+    .mf-like-button{background:#222228;color:#ddd}
+    .mf-like-button.liked{background:#382719;color:#ff963d}
+    .mf-like-count{font-size:13px;color:#a1a1aa}
     @media(max-width:600px){
       .mf-network{padding:12px}
       .mf-network-title{font-size:19px}
@@ -74,6 +79,9 @@
     navigationHistory:[],
     viewingProfileId:null,
     chatUserId:null,
+    previousBodyOverflow:"",
+    historyActive:false,
+    handlingPopState:false,
 
     escape(value){
       return String(value ?? "").replace(/[&<>"']/g,c=>({
@@ -84,30 +92,85 @@
     client(){return window.MF?.sb?.()},
     user(){return window.MF?.user?.()},
 
+    pushHistory(){
+      try{
+        const depth=this.navigationHistory.length;
+        history.pushState({marketFlowNetwork:true,depth},"","#marketflow-network");
+        this.historyActive=true;
+      }catch(e){console.warn("Navigation history unavailable:",e)}
+    },
+
+    async handleDeviceBack(){
+      if(!this.overlay)return;
+      if(this.handlingPopState)return;
+      this.handlingPopState=true;
+
+      if(this.navigationHistory.length){
+        const previous=this.navigationHistory.pop();
+        this.activeSection=previous.section;
+        this.viewingProfileId=previous.profileId||null;
+        this.chatUserId=previous.chatUserId||null;
+        await this.render();
+      }else{
+        this.close(false);
+      }
+
+      this.handlingPopState=false;
+    },
+
     async open(){
       if(!this.overlay){
+        this.previousBodyOverflow=document.body.style.overflow;
+        document.body.style.overflow="hidden";
+
         this.overlay=document.createElement("div");
         this.overlay.className="mf-network-overlay";
         document.body.appendChild(this.overlay);
+
+        if(!this.backListener){
+          this.backListener=()=>this.handleDeviceBack();
+          window.addEventListener("popstate",this.backListener);
+        }
       }
+
       this.activeSection="Home";
       this.navigationHistory=[];
       this.viewingProfileId=null;
       this.chatUserId=null;
+      this.pushHistory();
       await this.render();
     },
 
-    close(){
-      if(this.overlay)this.overlay.remove();
+    close(useHistory=true){
+      if(!this.overlay)return;
+
+      this.overlay.remove();
       this.overlay=null;
+      document.body.style.overflow=this.previousBodyOverflow;
       this.navigationHistory=[];
       this.viewingProfileId=null;
       this.chatUserId=null;
+
+      if(useHistory&&history.state?.marketFlowNetwork){
+        this.handlingPopState=true;
+        history.back();
+        setTimeout(()=>{this.handlingPopState=false},100);
+      }
+      this.historyActive=false;
+    },
+
+    saveNavigation(){
+      this.navigationHistory.push({
+        section:this.activeSection,
+        profileId:this.viewingProfileId,
+        chatUserId:this.chatUserId
+      });
+      this.pushHistory();
     },
 
     async navigate(section){
       if(this.activeSection===section)return;
-      this.navigationHistory.push(this.activeSection);
+      this.saveNavigation();
       this.viewingProfileId=null;
       this.chatUserId=null;
       this.activeSection=section;
@@ -115,13 +178,13 @@
     },
 
     async goBack(){
-      if(this.navigationHistory.length){
+      if(this.navigationHistory.length&&history.state?.marketFlowNetwork){
+        history.back();
+      }else if(this.navigationHistory.length){
         const previous=this.navigationHistory.pop();
-
-        if(previous!=="My Profile")this.viewingProfileId=null;
-        if(previous!=="Messages")this.chatUserId=null;
-
-        this.activeSection=previous;
+        this.activeSection=previous.section;
+        this.viewingProfileId=previous.profileId||null;
+        this.chatUserId=previous.chatUserId||null;
         await this.render();
       }else{
         this.close();
@@ -148,15 +211,11 @@
               <button class="mf-network-close" id="mfClose">✕</button>
             </div>
           </div>
-
           <div class="mf-network-tabs">
             ${sections.map(s=>`
-              <button data-section="${s}" class="${this.activeSection===s?"active":""}">
-                ${s}
-              </button>
+              <button data-section="${s}" class="${this.activeSection===s?"active":""}">${s}</button>
             `).join("")}
           </div>
-
           <div id="mfNetworkContent">
             ${!user?`
               <div class="mf-network-card">Please sign in to use MarketFlow Network.</div>
@@ -242,7 +301,6 @@
           video.value="";
           updateFile(photo.files[0]);
         };
-
         video.onchange=()=>{
           photo.value="";
           updateFile(video.files[0]);
@@ -261,9 +319,7 @@
       }
 
       if(this.activeSection==="Connections")await this.loadConnections();
-
       if(this.activeSection==="My Profile")await this.loadMyProfile();
-
       if(this.activeSection==="Messages")await this.loadMessages();
 
       const backHome=this.overlay.querySelector("#mfBackHome");
@@ -273,16 +329,13 @@
     async uploadProfileImage(file,kind){
       const sb=this.client(),user=this.user();
       if(!file||!sb||!user)return null;
-
       if(!file.type.startsWith("image/"))throw new Error("Please select an image file.");
       if(file.size>5*1024*1024)throw new Error("Profile images must be smaller than 5 MB.");
 
       const ext=(file.name.split(".").pop()||"jpg").toLowerCase();
       const path=`${user.id}/profiles/${kind}-${Date.now()}.${ext}`;
-
       const {error}=await sb.storage.from("marketflow-media").upload(path,file,{upsert:false});
       if(error)throw error;
-
       return sb.storage.from("marketflow-media").getPublicUrl(path).data.publicUrl;
     },
 
@@ -320,17 +373,11 @@
             <div>${this.escape(p.headline||"Add your professional headline")}</div>
             ${p.location?`<div class="mf-network-muted">📍 ${this.escape(p.location)}</div>`:""}
           </div>
-
           ${isOwn?`
-            <div class="mf-network-actions">
-              <button class="mf-orange" id="mfEditProfile">Edit Profile</button>
-            </div>
+            <div class="mf-network-actions"><button class="mf-orange" id="mfEditProfile">Edit Profile</button></div>
           `:`
-            <div class="mf-network-actions">
-              <button class="mf-orange" id="mfProfileMessage">Send Message</button>
-            </div>
+            <div class="mf-network-actions"><button class="mf-orange" id="mfProfileMessage">Send Message</button></div>
           `}
-
           <hr class="mf-network-divider">
           <h3>About</h3>
           <div class="mf-profile-preview">${this.escape(p.bio||"No biography added yet.")}</div>
@@ -347,7 +394,6 @@
 
       const edit=area.querySelector("#mfEditProfile");
       if(edit)edit.onclick=()=>this.editProfile(p);
-
       const message=area.querySelector("#mfProfileMessage");
       if(message)message.onclick=()=>this.openConversation(p.id);
     },
@@ -413,7 +459,6 @@
       try{
         let avatar=oldProfile.avatar_url||null;
         let cover=oldProfile.cover_image_url||null;
-
         const avatarFile=$("pfAvatar").files[0];
         const coverFile=$("pfCover").files[0];
 
@@ -451,10 +496,7 @@
     },
 
     async viewMemberProfile(id){
-      const sb=this.client();
-      if(!sb)return;
-
-      this.navigationHistory.push(this.activeSection);
+      this.saveNavigation();
       this.chatUserId=null;
       this.viewingProfileId=id;
       this.activeSection="My Profile";
@@ -480,10 +522,8 @@
         if(file){
           const ext=file.name.split(".").pop()||"file";
           const path=`${user.id}/posts/${Date.now()}.${ext}`;
-
           const {error}=await sb.storage.from("marketflow-media").upload(path,file,{upsert:false});
           if(error)throw error;
-
           mediaUrl=sb.storage.from("marketflow-media").getPublicUrl(path).data.publicUrl;
           mediaType=file.type.startsWith("video/")?"video":"image";
         }
@@ -514,22 +554,51 @@
 
     async deletePost(post){
       const user=this.user(),sb=this.client();
-
       if(!user||!sb||post.user_id!==user.id)return alert("You can only delete your own posts.");
       if(!confirm("Are you sure you want to delete this post?"))return;
 
       try{
         const {error}=await sb.from("posts").delete().eq("id",post.id).eq("user_id",user.id);
         if(error)throw error;
-
         if(post.media_url){
           const path=this.getStoragePath(post.media_url);
           if(path)await sb.storage.from("marketflow-media").remove([path]);
         }
-
         alert("Your post has been deleted.");
         await this.loadFeed();
       }catch(e){alert("Could not delete your post: "+e.message);}
+    },
+
+    async toggleLike(postId,button){
+      const sb=this.client(),user=this.user();
+      if(!sb||!user)return alert("Please sign in to like posts.");
+
+      button.disabled=true;
+      try{
+        const {data:existing,error:checkError}=await sb.from("post_likes")
+          .select("post_id,user_id")
+          .eq("post_id",postId)
+          .eq("user_id",user.id)
+          .maybeSingle();
+
+        if(checkError)throw checkError;
+
+        if(existing){
+          const {error}=await sb.from("post_likes")
+            .delete().eq("post_id",postId).eq("user_id",user.id);
+          if(error)throw error;
+        }else{
+          const {error}=await sb.from("post_likes")
+            .insert({post_id:postId,user_id:user.id});
+          if(error)throw error;
+        }
+
+        await this.loadFeed();
+      }catch(e){
+        console.error("Like error:",e);
+        alert("Could not update like: "+e.message);
+        button.disabled=false;
+      }
     },
 
     async loadFeed(){
@@ -540,7 +609,8 @@
       feed.textContent="Loading posts...";
 
       try{
-        const {data:posts,error}=await sb.from("posts").select("*").order("created_at",{ascending:false}).limit(50);
+        const {data:posts,error}=await sb.from("posts")
+          .select("*").order("created_at",{ascending:false}).limit(50);
         if(error)throw error;
 
         if(!posts?.length){
@@ -549,19 +619,34 @@
         }
 
         const ids=[...new Set(posts.map(p=>p.user_id))];
-        const {data:profiles,error:pe}=await sb.from("profiles").select("id,full_name,headline,avatar_url").in("id",ids);
+
+        const [{data:profiles,error:pe},{data:likes,error:le}]=await Promise.all([
+          sb.from("profiles").select("id,full_name,headline,avatar_url").in("id",ids),
+          sb.from("post_likes").select("post_id,user_id").in("post_id",posts.map(p=>p.id))
+        ]);
+
         if(pe)throw pe;
+        if(le)throw le;
 
         const map={};
         (profiles||[]).forEach(p=>map[p.id]=p);
 
+        const likeCounts={};
+        const likedByMe=new Set();
+
+        (likes||[]).forEach(l=>{
+          likeCounts[l.post_id]=(likeCounts[l.post_id]||0)+1;
+          if(user&&l.user_id===user.id)likedByMe.add(l.post_id);
+        });
+
         feed.innerHTML=posts.map(post=>{
           const p=map[post.user_id]||{};
           const name=this.escape(p.full_name||"MarketFlow member");
+          const initial=this.escape((p.full_name||"M").charAt(0).toUpperCase());
 
           const avatar=p.avatar_url?
-            `<img class="mf-network-avatar" src="${this.escape(p.avatar_url)}" alt="">`:
-            `<div class="mf-network-avatar-placeholder">${this.escape(name.charAt(0))}</div>`;
+            `<img class="mf-network-avatar" src="${this.escape(p.avatar_url)}" alt="${name}">`:
+            `<div class="mf-network-avatar-placeholder">${initial}</div>`;
 
           const media=post.media_type==="image"&&post.media_url?
             `<img class="mf-network-media" src="${this.escape(post.media_url)}" alt="Post image">`:
@@ -571,9 +656,12 @@
           const del=user&&post.user_id===user.id?
             `<div class="mf-network-post-actions"><button class="mf-delete" data-delete-post="${this.escape(post.id)}">Delete post</button></div>`:"";
 
+          const liked=likedByMe.has(post.id);
+          const count=likeCounts[post.id]||0;
+
           return `
             <article class="mf-network-card">
-              <div class="mf-network-profile">
+              <div class="mf-post-person" data-view-profile="${this.escape(post.user_id)}">
                 ${avatar}
                 <div class="mf-network-profile-info">
                   <div class="mf-network-profile-name">${name}</div>
@@ -582,7 +670,12 @@
                 </div>
               </div>
               ${post.content?`<div class="mf-network-post">${this.escape(post.content)}</div>`:""}
-              ${media}${del}
+              ${media}
+              <div class="mf-post-like-row">
+                <button class="mf-like-button ${liked?"liked":""}" data-like-post="${this.escape(post.id)}">${liked?"♥ Liked":"♡ Like"}</button>
+                <span class="mf-like-count">${count} ${count===1?"like":"likes"}</span>
+              </div>
+              ${del}
             </article>
           `;
         }).join("");
@@ -593,6 +686,15 @@
             if(p)this.deletePost(p);
           };
         });
+
+        feed.querySelectorAll("[data-like-post]").forEach(b=>{
+          b.onclick=()=>this.toggleLike(b.dataset.likePost,b);
+        });
+
+        feed.querySelectorAll("[data-view-profile]").forEach(b=>{
+          b.onclick=()=>this.viewMemberProfile(b.dataset.viewProfile);
+        });
+
       }catch(e){
         console.error(e);
         feed.textContent="Unable to load posts: "+e.message;
@@ -608,7 +710,6 @@
         `<div class="mf-network-avatar-placeholder">${this.escape((p.full_name||"M").charAt(0).toUpperCase())}</div>`;
 
       let action="";
-
       if(!connection){
         action=`<button class="mf-orange" data-connect="${this.escape(p.id)}">Connect</button>`;
       }else if(connection.status==="accepted"){
@@ -682,17 +783,9 @@
     },
 
     attachProfileActions(container){
-      container.querySelectorAll("[data-connect]").forEach(b=>{
-        b.onclick=()=>this.sendConnection(b.dataset.connect);
-      });
-
-      container.querySelectorAll("[data-view-profile]").forEach(b=>{
-        b.onclick=()=>this.viewMemberProfile(b.dataset.viewProfile);
-      });
-
-      container.querySelectorAll("[data-message-member]").forEach(b=>{
-        b.onclick=()=>this.openConversation(b.dataset.messageMember);
-      });
+      container.querySelectorAll("[data-connect]").forEach(b=>b.onclick=()=>this.sendConnection(b.dataset.connect));
+      container.querySelectorAll("[data-view-profile]").forEach(b=>b.onclick=()=>this.viewMemberProfile(b.dataset.viewProfile));
+      container.querySelectorAll("[data-message-member]").forEach(b=>b.onclick=()=>this.openConversation(b.dataset.messageMember));
     },
 
     async sendConnection(receiverId){
@@ -704,7 +797,6 @@
           requester_id:user.id,receiver_id:receiverId,status:"pending"
         });
         if(error)throw error;
-
         alert("Connection request sent!");
         await this.loadDiscover(this.overlay.querySelector("#mfMemberSearch")?.value||"");
       }catch(e){alert("Could not send request: "+e.message);}
@@ -767,7 +859,6 @@
           .update({status,updated_at:new Date().toISOString()})
           .eq("id",id).eq("status","pending");
         if(error)throw error;
-
         alert(status==="accepted"?"Connection accepted!":"Connection request rejected.");
         await this.loadIncomingRequests();
         await this.loadDiscover(this.overlay.querySelector("#mfMemberSearch")?.value||"");
@@ -809,17 +900,11 @@
       }
     },
 
-    // MESSAGES
-
     async loadMessages(){
       const area=this.overlay?.querySelector("#mfMessagesArea");
       if(!area)return;
-
-      if(this.chatUserId){
-        await this.renderConversation(this.chatUserId);
-      }else{
-        await this.renderInbox();
-      }
+      if(this.chatUserId)await this.renderConversation(this.chatUserId);
+      else await this.renderInbox();
     },
 
     async renderInbox(){
@@ -833,9 +918,7 @@
         const {data:messages,error}=await sb.from("messages")
           .select("*")
           .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`)
-          .order("created_at",{ascending:false})
-          .limit(300);
-
+          .order("created_at",{ascending:false}).limit(300);
         if(error)throw error;
 
         if(!messages?.length){
@@ -888,16 +971,11 @@
               `;
             }).join("")}
           </div>
-          <div class="mf-network-actions">
-            <button class="mf-dark" id="mfFindPeople">Find People</button>
-          </div>
+          <div class="mf-network-actions"><button class="mf-dark" id="mfFindPeople">Find People</button></div>
         `;
 
-        area.querySelectorAll("[data-open-chat]").forEach(b=>{
-          b.onclick=()=>this.openConversation(b.dataset.openChat);
-        });
+        area.querySelectorAll("[data-open-chat]").forEach(b=>b.onclick=()=>this.openConversation(b.dataset.openChat));
         area.querySelector("#mfFindPeople").onclick=()=>this.navigate("Discover");
-
       }catch(e){
         console.error(e);
         area.textContent="Could not load your messages: "+e.message;
@@ -908,12 +986,9 @@
       const user=this.user();
       if(!user||memberId===user.id)return;
 
-      if(this.activeSection!=="Messages"||!this.chatUserId){
-        this.navigationHistory.push(this.activeSection);
-      }
+      if(this.activeSection!=="Messages"||!this.chatUserId)this.saveNavigation();
 
       this.chatUserId=memberId;
-      this.viewingProfileId=null;
       this.activeSection="Messages";
       await this.render();
     },
@@ -927,28 +1002,20 @@
 
       try{
         const {data:person,error:profileError}=await sb.from("profiles")
-          .select("id,full_name,headline,avatar_url")
-          .eq("id",memberId).single();
-
+          .select("id,full_name,headline,avatar_url").eq("id",memberId).single();
         if(profileError)throw profileError;
 
         const {data:messages,error}=await sb.from("messages")
           .select("*")
-          .or(
-            `and(sender_id.eq.${user.id},recipient_id.eq.${memberId}),and(sender_id.eq.${memberId},recipient_id.eq.${user.id})`
-          )
-          .order("created_at",{ascending:true})
-          .limit(200);
-
+          .or(`and(sender_id.eq.${user.id},recipient_id.eq.${memberId}),and(sender_id.eq.${memberId},recipient_id.eq.${user.id})`)
+          .order("created_at",{ascending:true}).limit(200);
         if(error)throw error;
 
         const unread=(messages||[]).filter(m=>m.recipient_id===user.id&&!m.read_at).map(m=>m.id);
-
         if(unread.length){
           const {error:readError}=await sb.from("messages")
             .update({read_at:new Date().toISOString()})
-            .in("id",unread)
-            .eq("recipient_id",user.id);
+            .in("id",unread).eq("recipient_id",user.id);
           if(readError)console.warn("Could not mark messages as read:",readError);
         }
 
@@ -985,7 +1052,6 @@
 
         const send=area.querySelector("#mfSendMessage");
         const input=area.querySelector("#mfMessageText");
-
         const sendMessage=()=>this.sendMessage(memberId);
         send.onclick=sendMessage;
 
@@ -998,7 +1064,6 @@
 
         const chat=area.querySelector("#mfChatMessages");
         chat.scrollTop=chat.scrollHeight;
-
       }catch(e){
         console.error(e);
         area.textContent="Could not open this conversation: "+e.message;
@@ -1011,7 +1076,6 @@
       const input=area?.querySelector("#mfMessageText");
       const button=area?.querySelector("#mfSendMessage");
       const status=area?.querySelector("#mfMessageStatus");
-
       if(!sb||!user||!input||!button)return;
 
       const content=input.value.trim();
@@ -1023,15 +1087,10 @@
 
       try{
         const {error}=await sb.from("messages").insert({
-          sender_id:user.id,
-          recipient_id:memberId,
-          content
+          sender_id:user.id,recipient_id:memberId,content
         });
-
         if(error)throw error;
-
         await this.renderConversation(memberId);
-
       }catch(e){
         console.error(e);
         if(status)status.textContent="Could not send message: "+e.message;
@@ -1045,7 +1104,6 @@
 
   function addLauncher(){
     if(document.querySelector(".mf-network-launcher"))return;
-
     const button=document.createElement("button");
     button.className="mf-network-launcher";
     button.textContent="MarketFlow Network";
