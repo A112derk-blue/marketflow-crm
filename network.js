@@ -80,6 +80,12 @@
     .mf-message-notification strong{display:block;color:#ff963d;margin-bottom:6px}
     .mf-message-notification p{margin:0;font-size:13px;line-height:1.5;color:#eee;overflow-wrap:anywhere}
     .mf-message-notification small{display:block;margin-top:9px;color:#ff963d;font-size:11px}
+    .mf-social-notification{display:block;width:100%;box-sizing:border-box;text-align:left;background:#19191d;color:#eee;border:1px solid #303036;border-radius:12px;padding:14px;margin:9px 0;line-height:1.5}
+    .mf-social-notification.unread{border-color:#ff7200;background:#21170f}
+    .mf-social-notification strong{color:#ff963d}
+    .mf-social-notification span{display:block;margin-top:3px}
+    .mf-social-notification small{display:block;color:#a1a1aa;margin-top:7px;font-size:11px}
+    .mf-notification-empty{padding:20px 8px;text-align:center;color:#a1a1aa;line-height:1.6}
     @media(max-width:600px){
       .mf-network{padding:12px}.mf-network-title{font-size:19px}
       .mf-profile-cover{height:140px}.mf-network-top-actions{gap:5px}
@@ -159,7 +165,7 @@
       if(!this.overlay)return;
       this.selectedFile=null;
       const user=this.user();
-      const sections=["Home","Discover","Connections","My Profile","Messages","Bookmarks","Opportunities","Businesses"];
+      const sections=["Home","Discover","Connections","My Profile","Messages","Notifications","Bookmarks","Opportunities","Businesses"];
       this.overlay.innerHTML=`
         <div class="mf-network">
           <div class="mf-network-top">
@@ -167,7 +173,7 @@
             <div class="mf-network-top-actions"><button class="mf-network-back" id="mfBack">← Back</button><button class="mf-network-close" id="mfClose">✕</button></div>
           </div>
           <div class="mf-network-tabs">
-            ${sections.map(s=>`<button data-section="${s}" class="${this.activeSection===s?"active":""}">${s}${s==="Messages"?'<span class="mf-tab-unread-badge" id="mfMessagesBadge" style="display:none">0</span>':""}</button>`).join("")}
+            ${sections.map(s=>`<button data-section="${s}" class="${this.activeSection===s?"active":""}">${s}${s==="Messages"?'<span class="mf-tab-unread-badge" id="mfMessagesBadge" style="display:none">0</span>':""}${s==="Notifications"?'<span class="mf-tab-unread-badge" id="mfNotificationsBadge" style="display:none">0</span>':""}</button>`).join("")}
           </div>
           <div id="mfNetworkContent">
             ${!user?`<div class="mf-network-card">Please sign in to use MarketFlow Network.</div>`:
@@ -185,6 +191,13 @@
             this.activeSection==="Connections"?`<div class="mf-network-card"><h3>Your connections</h3><div id="mfConnectionsList" class="mf-network-status">Loading connections...</div></div>`:
             this.activeSection==="My Profile"?`<div id="mfMyProfile" class="mf-network-status">Loading profile...</div>`:
             this.activeSection==="Messages"?`<div class="mf-network-card"><div id="mfMessagesArea" class="mf-network-status">Loading messages...</div></div>`:
+            this.activeSection==="Notifications"?`
+              <div class="mf-network-card">
+                <h3>Your Notifications</h3>
+                <p class="mf-network-muted">Likes, comments, reposts and connection activity.</p>
+                <div class="mf-network-actions"><button class="mf-dark" id="mfMarkAllNotifications">Mark all as read</button><button class="mf-dark" id="mfRefreshNotifications">Refresh</button></div>
+                <div id="mfNotificationsList" class="mf-network-status">Loading notifications...</div>
+              </div>`:
             this.activeSection==="Bookmarks"?`<div class="mf-network-card"><h3>Your Bookmarks</h3><p class="mf-network-muted">Posts you've saved for later.</p><div id="mfBookmarksFeed" class="mf-network-status">Loading bookmarks...</div></div>`:
             `<div class="mf-network-card"><h3>${this.escape(this.activeSection)}</h3><p class="mf-network-muted">This section is being developed. Use the Back button to return.</p><button class="mf-orange" id="mfBackHome">Back to Home</button></div>`}
           </div>
@@ -212,10 +225,16 @@
       if(this.activeSection==="Connections")await this.loadConnections();
       if(this.activeSection==="My Profile")await this.loadMyProfile();
       if(this.activeSection==="Messages")await this.loadMessages();
+      if(this.activeSection==="Notifications"){
+        this.overlay.querySelector("#mfMarkAllNotifications").onclick=()=>this.markAllSocialNotificationsRead();
+        this.overlay.querySelector("#mfRefreshNotifications").onclick=()=>this.loadSocialNotifications();
+        await this.loadSocialNotifications();
+      }
       if(this.activeSection==="Bookmarks")await this.loadBookmarks();
       const backHome=this.overlay.querySelector("#mfBackHome");
       if(backHome)backHome.onclick=()=>this.navigate("Home");
       await this.updateUnreadMessageCount();
+      await this.updateSocialNotificationCount();
     },
 
     async uploadProfileImage(file,kind){
@@ -379,10 +398,13 @@
       const sb=this.client(),user=this.user();if(!sb||!user)return alert("Please sign in to like posts.");
       button.disabled=true;
       try{
+        const {data:post,error:postError}=await sb.from("posts").select("user_id").eq("id",postId).maybeSingle();
+        if(postError)throw postError;
         const {data:existing,error:checkError}=await sb.from("post_likes").select("post_id,user_id").eq("post_id",postId).eq("user_id",user.id).maybeSingle();
         if(checkError)throw checkError;
         const result=existing?await sb.from("post_likes").delete().eq("post_id",postId).eq("user_id",user.id):await sb.from("post_likes").insert({post_id:postId,user_id:user.id});
         if(result.error)throw result.error;
+        if(!existing&&post?.user_id)await this.createSocialNotification(post.user_id,"like",{post_id:postId});
         await this.refreshCurrentFeed();
       }catch(e){console.error(e);alert("Could not update like: "+e.message);button.disabled=false;}
     },
@@ -390,9 +412,12 @@
       const sb=this.client(),user=this.user();if(!sb||!user)return alert("Please sign in to repost.");
       button.disabled=true;
       try{
+        const {data:post,error:postError}=await sb.from("posts").select("user_id").eq("id",postId).maybeSingle();
+        if(postError)throw postError;
         const {data:existing,error}=await sb.from("post_reposts").select("id").eq("post_id",postId).eq("user_id",user.id).maybeSingle();if(error)throw error;
         const result=existing?await sb.from("post_reposts").delete().eq("post_id",postId).eq("user_id",user.id):await sb.from("post_reposts").insert({post_id:postId,user_id:user.id});
         if(result.error)throw result.error;
+        if(!existing&&post?.user_id)await this.createSocialNotification(post.user_id,"repost",{post_id:postId});
         await this.refreshCurrentFeed();
       }catch(e){console.error(e);alert("Could not repost: "+e.message);button.disabled=false;}
     },
@@ -436,7 +461,10 @@
       const content=input.value.trim();if(!content)return;
       const button=panel.querySelector("[data-submit-comment]");button.disabled=true;button.textContent="Sending...";
       try{
+        const {data:post,error:postError}=await sb.from("posts").select("user_id").eq("id",postId).maybeSingle();
+        if(postError)throw postError;
         const {error}=await sb.from("post_comments").insert({post_id:postId,user_id:user.id,content});if(error)throw error;
+        if(post?.user_id)await this.createSocialNotification(post.user_id,"comment",{post_id:postId});
         await this.loadComments(postId,panel);
         const count=panel.closest("article")?.querySelector(`[data-comment-count="${postId}"]`);
         if(count)count.textContent=String(Number(count.textContent||0)+1);
@@ -545,9 +573,13 @@
     },
     async sendConnection(receiverId){
       const sb=this.client(),user=this.user();if(!sb||!user)return;
-      try{const {error}=await sb.from("connections").insert({requester_id:user.id,receiver_id:receiverId,status:"pending"});if(error)throw error;
-        alert("Connection request sent!");await this.loadDiscover(this.overlay.querySelector("#mfMemberSearch")?.value||"");}
-      catch(e){alert("Could not send request: "+e.message);}
+      try{
+        const {data:connection,error}=await sb.from("connections").insert({requester_id:user.id,receiver_id:receiverId,status:"pending"}).select("id").single();
+        if(error)throw error;
+        await this.createSocialNotification(receiverId,"connection_request",{connection_id:connection.id});
+        alert("Connection request sent!");await this.loadDiscover(this.overlay.querySelector("#mfMemberSearch")?.value||"");
+        await this.updateSocialNotificationCount();
+      }catch(e){alert("Could not send request: "+e.message);}
     },
     async loadIncomingRequests(){
       const sb=this.client(),user=this.user(),box=this.overlay?.querySelector("#mfIncomingRequests");if(!sb||!user||!box)return;
@@ -563,10 +595,16 @@
       }catch(e){console.error(e);box.textContent="Could not load requests: "+e.message;}
     },
     async respondConnection(id,status){
-      const sb=this.client();if(!sb)return;
-      try{const {error}=await sb.from("connections").update({status,updated_at:new Date().toISOString()}).eq("id",id).eq("status","pending");if(error)throw error;
-        alert(status==="accepted"?"Connection accepted!":"Connection request rejected.");await this.loadIncomingRequests();await this.loadDiscover(this.overlay.querySelector("#mfMemberSearch")?.value||"");}
-      catch(e){alert("Could not update request: "+e.message);}
+      const sb=this.client(),user=this.user();if(!sb||!user)return;
+      try{
+        const {data:connection,error:fetchError}=await sb.from("connections").select("requester_id").eq("id",id).eq("receiver_id",user.id).eq("status","pending").maybeSingle();
+        if(fetchError)throw fetchError;
+        const {error}=await sb.from("connections").update({status,updated_at:new Date().toISOString()}).eq("id",id).eq("status","pending");if(error)throw error;
+        if(status==="accepted"&&connection?.requester_id){
+          await this.createSocialNotification(connection.requester_id,"connection_accepted",{connection_id:id});
+        }
+        alert(status==="accepted"?"Connection accepted!":"Connection request rejected.");await this.loadIncomingRequests();await this.loadDiscover(this.overlay.querySelector("#mfMemberSearch")?.value||"");
+      }catch(e){alert("Could not update request: "+e.message);}
     },
     async loadConnections(){
       const sb=this.client(),user=this.user(),box=this.overlay?.querySelector("#mfConnectionsList");if(!sb||!user||!box)return;
@@ -683,157 +721,114 @@
         .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"recipient_id=eq."+user.id},async payload=>{if(payload.new)await this.showMessageNotification(payload.new);})
         .subscribe(status=>console.log("MarketFlow message notifications:",status));
       await this.updateUnreadMessageCount();
-    }
-  };
-  // MARKETFLOW SOCIAL NOTIFICATIONS
-  Object.assign(network, {
-    async createSocialNotification(recipientId,type,extra={}) {
-      try {
-        const sb=this.client();
-        const user=this.user();
+    },
 
-        if(!sb || !user || !recipientId || recipientId===user.id) return;
-
+    async createSocialNotification(recipientId,type,extra={}){
+      try{
+        const sb=this.client(),user=this.user();
+        if(!sb||!user||!recipientId||recipientId===user.id)return;
         const {error}=await sb.from("notifications").insert({
           recipient_id:recipientId,
           actor_id:user.id,
           type,
           ...extra
         });
-
-        if(error) console.warn("Social notification error:",error);
-      } catch(error) {
-        console.warn("Social notification error:",error);
-      }
+        if(error)console.warn("Social notification error:",error);
+        else await this.updateSocialNotificationCount();
+      }catch(error){console.warn("Social notification error:",error);}
     },
 
-    async updateSocialNotificationCount() {
-      try {
-        const sb=this.client();
-        const user=this.user();
-        if(!sb || !user) return;
-
-        const {count,error}=await sb
-          .from("notifications")
+    async updateSocialNotificationCount(){
+      try{
+        const sb=this.client(),user=this.user();
+        if(!sb||!user)return;
+        const {count,error}=await sb.from("notifications")
           .select("id",{count:"exact",head:true})
           .eq("recipient_id",user.id)
           .is("read_at",null);
-
-        if(error) {
-          console.warn("Notification count error:",error);
-          return;
-        }
-
+        if(error){console.warn("Notification count error:",error);return;}
         const badge=this.overlay?.querySelector("#mfNotificationsBadge");
-
-        if(badge) {
-          badge.textContent=count||0;
+        if(badge){
+          badge.textContent=count>99?"99+":String(count||0);
           badge.style.display=count>0?"inline-flex":"none";
         }
-      } catch(error) {
-        console.warn("Notification count error:",error);
-      }
+      }catch(error){console.warn("Notification count error:",error);}
     },
 
-    async loadSocialNotifications() {
-      const sb=this.client();
-      const user=this.user();
-      const area=this.overlay?.querySelector("#mfNotificationsList");
-
-      if(!sb || !user || !area) return;
-
-      area.innerHTML="Loading notifications...";
-
-      const {data:items,error}=await sb
-        .from("notifications")
-        .select("*")
-        .eq("recipient_id",user.id)
-        .order("created_at",{ascending:false})
-        .limit(100);
-
-      if(error) {
-        area.innerHTML="Could not load notifications.";
-        console.warn(error);
-        return;
-      }
-
-      if(!items?.length) {
-        area.innerHTML="You're all caught up. No notifications yet.";
-        return;
-      }
-
-      const actorIds=[...new Set(items.map(item=>item.actor_id))];
-
-      const {data:profiles}=await sb
-        .from("profiles")
-        .select("id,full_name")
-        .in("id",actorIds);
-
-      const names={};
-      (profiles||[]).forEach(profile=>{
-        names[profile.id]=profile.full_name||"A MarketFlow member";
-      });
-
-      const labels={
-        like:"liked your post",
-        comment:"commented on your post",
-        repost:"reposted your post",
-        connection_request:"sent you a connection request",
-        connection_accepted:"accepted your connection request"
-      };
-
-      area.innerHTML=items.map(item=>{
-        const name=this.escape(names[item.actor_id]||"A MarketFlow member");
-        const label=labels[item.type]||"interacted with you";
-        const date=new Date(item.created_at).toLocaleString();
-
-        return `
-          <button class="mf-social-notification ${item.read_at?"":"unread"}"
-            data-notification-id="${item.id}"
-            data-actor-id="${item.actor_id}">
+    async loadSocialNotifications(){
+      const sb=this.client(),user=this.user(),area=this.overlay?.querySelector("#mfNotificationsList");
+      if(!sb||!user||!area)return;
+      area.innerHTML='<div class="mf-network-muted">Loading notifications...</div>';
+      try{
+        const {data:items,error}=await sb.from("notifications").select("*")
+          .eq("recipient_id",user.id).order("created_at",{ascending:false}).limit(100);
+        if(error)throw error;
+        if(!items?.length){
+          area.innerHTML='<div class="mf-notification-empty">You’re all caught up.<br>No notifications yet.</div>';
+          await this.updateSocialNotificationCount();
+          return;
+        }
+        const actorIds=[...new Set(items.map(item=>item.actor_id))];
+        const {data:profiles,error:profileError}=await sb.from("profiles")
+          .select("id,full_name").in("id",actorIds);
+        if(profileError)throw profileError;
+        const names={};
+        (profiles||[]).forEach(profile=>names[profile.id]=profile.full_name||"A MarketFlow member");
+        const labels={
+          like:"liked your post",
+          comment:"commented on your post",
+          repost:"reposted your post",
+          connection_request:"sent you a connection request",
+          connection_accepted:"accepted your connection request"
+        };
+        area.innerHTML=items.map(item=>{
+          const name=this.escape(names[item.actor_id]||"A MarketFlow member");
+          const label=labels[item.type]||"interacted with you";
+          return `<button class="mf-social-notification ${item.read_at?"":"unread"}"
+            data-notification-id="${this.escape(item.id)}"
+            data-actor-id="${this.escape(item.actor_id)}">
             <strong>${name}</strong>
             <span>${label}</span>
-            <small>${this.escape(date)}</small>
-          </button>
-        `;
-      }).join("");
-
-      area.querySelectorAll("[data-notification-id]").forEach(button=>{
-        button.onclick=async()=>{
-          const id=button.dataset.notificationId;
-          const actorId=button.dataset.actorId;
-
-          await sb.from("notifications")
-            .update({read_at:new Date().toISOString()})
-            .eq("id",id)
-            .eq("recipient_id",user.id);
-
-          await this.updateSocialNotificationCount();
-          await this.viewMemberProfile(actorId);
-        };
-      });
+            <small>${this.escape(new Date(item.created_at).toLocaleString())}${item.read_at?"":" · New"}</small>
+          </button>`;
+        }).join("");
+        area.querySelectorAll("[data-notification-id]").forEach(button=>{
+          button.onclick=async()=>{
+            const id=button.dataset.notificationId,actorId=button.dataset.actorId;
+            const {error:readError}=await sb.from("notifications").update({read_at:new Date().toISOString()})
+              .eq("id",id).eq("recipient_id",user.id);
+            if(readError)console.warn("Could not mark notification as read:",readError);
+            await this.updateSocialNotificationCount();
+            await this.viewMemberProfile(actorId);
+          };
+        });
+        await this.updateSocialNotificationCount();
+      }catch(error){
+        console.error("Could not load social notifications:",error);
+        area.textContent="Could not load notifications: "+error.message;
+      }
     },
 
-    async markAllSocialNotificationsRead() {
-      const sb=this.client();
-      const user=this.user();
-      if(!sb || !user) return;
-
-      const {error}=await sb
-        .from("notifications")
-        .update({read_at:new Date().toISOString()})
-        .eq("recipient_id",user.id)
-        .is("read_at",null);
-
-      if(error) {
+    async markAllSocialNotificationsRead(){
+      const sb=this.client(),user=this.user();
+      if(!sb||!user)return;
+      const button=this.overlay?.querySelector("#mfMarkAllNotifications");
+      if(button){button.disabled=true;button.textContent="Updating...";}
+      try{
+        const {error}=await sb.from("notifications").update({read_at:new Date().toISOString()})
+          .eq("recipient_id",user.id).is("read_at",null);
+        if(error)throw error;
+        await this.loadSocialNotifications();
+        await this.updateSocialNotificationCount();
+      }catch(error){
         console.warn("Mark notifications read error:",error);
-        return;
+        alert("Could not mark notifications as read: "+error.message);
+      }finally{
+        if(button){button.disabled=false;button.textContent="Mark all as read";}
       }
-
-      await this.loadSocialNotifications();
-      await this.updateSocialNotificationCount();
     }
-  });
+  };
+
   window.MarketFlowNetwork=network;
 
   function addLauncher(){
@@ -862,9 +857,16 @@
       network.notificationAuthSubscription=data?.subscription||null;
     }
     const user=network.user();
-    if(user)await network.startMessageNotifications();
-    else if(network.notificationUserId)await network.stopMessageNotifications();
+    if(user){
+      await network.startMessageNotifications();
+      await network.updateSocialNotificationCount();
+    }else if(network.notificationUserId)await network.stopMessageNotifications();
   },3000);
 
-  setInterval(()=>{if(network.user())network.updateUnreadMessageCount();},15000);
+  setInterval(()=>{
+    if(network.user()){
+      network.updateUnreadMessageCount();
+      network.updateSocialNotificationCount();
+    }
+  },15000);
 })();
