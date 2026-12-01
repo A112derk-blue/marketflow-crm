@@ -17,17 +17,82 @@
     .mf-media-tools { margin-top:12px; }
     .mf-media-preview {
       display:block;width:100%;max-height:260px;object-fit:contain;
-      background:#09090b;border-radius:10px;margin-top:10px;
+      background:#09090b;border-radius:12px;margin-top:10px;
     }
     .mf-media-tools button,.mf-post-edit-actions button {
       border-radius:9px;padding:9px 12px;margin:4px 4px 4px 0;
     }
-    .mf-media-trim {
-      background:#202025;padding:12px;border-radius:10px;margin-top:10px;
+    .mf-trim-editor {
+      background:#17171b;border:1px solid #33333a;
+      border-radius:13px;padding:13px;margin-top:12px;
     }
-    .mf-media-trim input {
-      width:100%;background:#29292f;color:white;padding:8px;
-      border:1px solid #444;border-radius:7px;margin:5px 0;
+    .mf-trim-heading {
+      display:flex;justify-content:space-between;align-items:center;
+      gap:8px;margin-bottom:10px;font-size:14px;font-weight:700;
+    }
+    .mf-trim-duration {
+      color:#ff8a32;font-size:12px;font-weight:600;
+      white-space:nowrap;
+    }
+    .mf-trim-track {
+      position:relative;height:76px;border-radius:9px;
+      overflow:visible;background:#29292e;touch-action:pan-y;
+      user-select:none;margin:14px 9px 20px;
+    }
+    .mf-trim-thumbs {
+      position:absolute;inset:0;display:flex;overflow:hidden;
+      border-radius:9px;pointer-events:none;
+    }
+    .mf-trim-thumbs img {
+      width:10%;height:100%;object-fit:cover;min-width:0;
+      opacity:.72;
+    }
+    .mf-trim-dim {
+      position:absolute;top:0;bottom:0;background:#08080a9c;
+      pointer-events:none;
+    }
+    .mf-trim-dim.left {left:0}
+    .mf-trim-dim.right {right:0}
+    .mf-trim-selected {
+      position:absolute;top:0;bottom:0;
+      border-top:2px solid #ff7200;
+      border-bottom:2px solid #ff7200;
+      pointer-events:none;
+    }
+    .mf-trim-handle {
+      position:absolute;top:-5px;bottom:-5px;width:16px;
+      background:#ff7200;border:2px solid #fff;border-radius:7px;
+      z-index:3;touch-action:none;cursor:ew-resize;
+      box-shadow:0 1px 8px #0009;
+    }
+    .mf-trim-handle::after {
+      content:"";position:absolute;top:23px;bottom:23px;
+      left:5px;width:2px;background:#fff;border-radius:2px;
+    }
+    .mf-trim-playhead {
+      position:absolute;top:-5px;bottom:-5px;width:2px;
+      background:#fff;z-index:2;pointer-events:none;
+      box-shadow:0 0 4px #000;
+    }
+    .mf-trim-time-row {
+      display:flex;justify-content:space-between;gap:8px;
+      color:#ddd;font-size:12px;margin:8px 0;
+    }
+    .mf-trim-actions {
+      display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;
+    }
+    .mf-trim-actions button {
+      border:0;border-radius:8px;padding:10px 12px;
+      cursor:pointer;font-weight:600;
+    }
+    .mf-trim-apply {background:#ff7200;color:#fff}
+    .mf-trim-preview {background:#303037;color:#fff}
+    .mf-trim-muted {
+      color:#aaa;font-size:12px;line-height:1.5;margin-top:8px;
+    }
+    .mf-media-trim-status {
+      font-size:12px;line-height:1.5;color:#ffb36d;margin-top:8px;
+      overflow-wrap:anywhere;
     }
     .mf-post-edit-actions { margin-top:10px; }
     .mf-media-modal {
@@ -53,9 +118,14 @@
     }
     .mf-media-muted {font-size:12px;color:#aaa;line-height:1.6}
     .mf-media-danger {color:#ffaaaa;font-size:13px;margin:12px 0}
-    .mf-media-trim button:disabled,
-    .mf-media-modal button:disabled {
+    .mf-media-modal button:disabled,
+    .mf-trim-actions button:disabled {
       opacity:.55;cursor:wait;
+    }
+    @media(max-width:480px) {
+      .mf-trim-track {height:65px}
+      .mf-trim-actions button {flex:1}
+      .mf-media-modal-box {padding:14px}
     }
   `;
   document.head.appendChild(style);
@@ -84,9 +154,7 @@
   }
 
   function loadFFmpegScript() {
-    if (window.FFmpegWASM?.FFmpeg) {
-      return Promise.resolve();
-    }
+    if (window.FFmpegWASM?.FFmpeg) return Promise.resolve();
 
     if (window.__mfFFmpegScriptPromise) {
       return window.__mfFFmpegScriptPromise;
@@ -107,9 +175,7 @@
 
       script.onerror = () => {
         window.__mfFFmpegScriptPromise = null;
-        reject(new Error(
-          "Could not load the MarketFlow FFmpeg loader. Check the uploaded files."
-        ));
+        reject(new Error("Could not load the MarketFlow FFmpeg loader."));
       };
 
       document.head.appendChild(script);
@@ -126,7 +192,6 @@
       await loadFFmpegScript();
 
       const FFmpegClass = window.FFmpegWASM?.FFmpeg;
-
       if (!FFmpegClass) {
         throw new Error("FFmpeg is unavailable in this browser.");
       }
@@ -160,10 +225,7 @@
         return ffmpeg;
 
       } catch (error) {
-        try {
-          ffmpeg.terminate();
-        } catch (_) {}
-
+        try { ffmpeg.terminate(); } catch (_) {}
         throw error;
 
       } finally {
@@ -182,7 +244,6 @@
   function getInputExtension(file) {
     const name = (file.name || "").toLowerCase();
     const match = name.match(/\.([a-z0-9]{2,5})$/);
-
     if (match) return match[1];
 
     const types = {
@@ -208,7 +269,6 @@
     }
 
     trimBusy = true;
-
     let ffmpeg;
     let inputName;
     let outputName;
@@ -219,14 +279,13 @@
 
       ffmpeg = await getFFmpeg();
 
-      status.textContent = "Preparing your video...";
-
-      const extension = getInputExtension(file);
       const unique = Date.now() + "-" +
         Math.random().toString(36).slice(2, 8);
 
-      inputName = `mf-input-${unique}.${extension}`;
+      inputName = `mf-input-${unique}.${getInputExtension(file)}`;
       outputName = `mf-trimmed-${unique}.mp4`;
+
+      status.textContent = "Preparing your video...";
 
       await ffmpeg.writeFile(
         inputName,
@@ -235,12 +294,10 @@
 
       status.textContent = "Trimming video. Please keep this page open...";
 
-      const duration = end - start;
-
       const exitCode = await ffmpeg.exec([
         "-i", inputName,
         "-ss", start.toFixed(3),
-        "-t", duration.toFixed(3),
+        "-t", (end - start).toFixed(3),
         "-map", "0:v:0",
         "-map", "0:a?",
         "-c:v", "libx264",
@@ -267,10 +324,7 @@
       const trimmedFile = new File(
         [data],
         `marketflow-trimmed-${Date.now()}.mp4`,
-        {
-          type: "video/mp4",
-          lastModified: Date.now()
-        }
+        { type: "video/mp4", lastModified: Date.now() }
       );
 
       if (trimmedFile.size > MAX_MEDIA_SIZE) {
@@ -281,121 +335,113 @@
 
     } finally {
       if (ffmpeg && inputName) {
-        try {
-          await ffmpeg.deleteFile(inputName);
-        } catch (_) {}
+        try { await ffmpeg.deleteFile(inputName); } catch (_) {}
       }
-
       if (ffmpeg && outputName) {
-        try {
-          await ffmpeg.deleteFile(outputName);
-        } catch (_) {}
+        try { await ffmpeg.deleteFile(outputName); } catch (_) {}
       }
-
       trimBusy = false;
     }
   }
 
-  function makePreview(file, container, onTrimmed) {
-    revokePreview();
-    previewUrl = URL.createObjectURL(file);
+  function formatTime(seconds) {
+    if (!Number.isFinite(seconds)) return "00:00";
 
-    if (file.type.startsWith("image/")) {
-      container.innerHTML = `
-        <img class="mf-media-preview"
-          src="${previewUrl}" alt="Selected photo preview">
-      `;
-      return;
-    }
+    const total = Math.max(0, Math.floor(seconds));
+    const minutes = Math.floor(total / 60);
+    const secs = total % 60;
 
-    if (!file.type.startsWith("video/")) return;
+    return String(minutes).padStart(2, "0") + ":" +
+      String(secs).padStart(2, "0");
+  }
 
-    container.innerHTML = `
-      <video class="mf-media-preview" id="mfMediaPreviewVideo"
-        src="${previewUrl}" controls playsinline></video>
-      <div class="mf-media-trim">
-        <b>Trim video</b>
-        <p class="mf-media-muted" id="mfTrimInfo">
-          Preparing video...
-        </p>
-        <label>Start time (seconds)</label>
-        <input id="mfTrimStart" type="number" min="0" step="0.1" value="0">
-        <label>End time (seconds)</label>
-        <input id="mfTrimEnd" type="number" min="0" step="0.1">
-        <button type="button" id="mfTrimButton">
-          Create trimmed video
-        </button>
-        <p class="mf-media-muted" id="mfTrimStatus"></p>
-      </div>
-    `;
+  function waitForEvent(target, eventName, timeout = 10000) {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        cleanup();
+        reject(new Error("Video timeline preparation timed out."));
+      }, timeout);
 
-    const video = container.querySelector("#mfMediaPreviewVideo");
-    const startInput = container.querySelector("#mfTrimStart");
-    const endInput = container.querySelector("#mfTrimEnd");
-    const trimButton = container.querySelector("#mfTrimButton");
-    const status = container.querySelector("#mfTrimStatus");
-    const info = container.querySelector("#mfTrimInfo");
+      const cleanup = () => {
+        clearTimeout(timer);
+        target.removeEventListener(eventName, done);
+        target.removeEventListener("error", failed);
+      };
 
-    video.onloadedmetadata = () => {
-      if (!Number.isFinite(video.duration)) {
-        info.textContent = "Could not read this video's duration.";
-        return;
-      }
+      const done = () => {
+        cleanup();
+        resolve();
+      };
 
-      endInput.value = video.duration.toFixed(1);
-      endInput.max = video.duration;
-      startInput.max = video.duration;
+      const failed = () => {
+        cleanup();
+        reject(new Error("Could not read video frames."));
+      };
 
-      info.textContent =
-        "Original duration: " + video.duration.toFixed(1) + " seconds.";
-    };
+      target.addEventListener(eventName, done, { once: true });
+      target.addEventListener("error", failed, { once: true });
+    });
+  }
 
-    trimButton.onclick = async () => {
-      const start = Number(startInput.value);
-      const end = Number(endInput.value);
+  async function makeFilmstrip(file, strip, duration, status) {
+    strip.innerHTML = "";
 
-      if (
-        !Number.isFinite(start) ||
-        !Number.isFinite(end) ||
-        start < 0 ||
-        end <= start ||
-        end > video.duration
-      ) {
-        status.textContent = "Enter a valid start and end time.";
-        return;
-      }
+    const thumbVideo = document.createElement("video");
+    const thumbUrl = URL.createObjectURL(file);
 
-      if (file.size > MAX_MEDIA_SIZE) {
-        status.textContent = "Maximum media size is 100 MB.";
-        return;
-      }
+    thumbVideo.muted = true;
+    thumbVideo.playsInline = true;
+    thumbVideo.preload = "auto";
+    thumbVideo.src = thumbUrl;
 
-      trimButton.disabled = true;
+    try {
+      await waitForEvent(thumbVideo, "loadedmetadata");
 
-      try {
-        const trimmedFile = await trimVideoWithFFmpeg(
-          file,
-          start,
-          end,
-          status
+      const canvas = document.createElement("canvas");
+      canvas.width = 120;
+      canvas.height = 76;
+
+      const ctx = canvas.getContext("2d");
+      const count = 10;
+
+      for (let i = 0; i < count; i++) {
+        const time = Math.min(
+          Math.max(0, duration * ((i + 0.5) / count)),
+          Math.max(0, duration - 0.05)
         );
 
-        onTrimmed(trimmedFile);
+        if (Math.abs(thumbVideo.currentTime - time) > 0.05) {
+          const seekPromise = waitForEvent(thumbVideo, "seeked", 6000);
+          thumbVideo.currentTime = time;
+          await seekPromise;
+        }
 
-        status.textContent =
-          "Trim complete! Selected section: " +
-          start.toFixed(1) + "s to " + end.toFixed(1) + "s.";
+        try {
+          ctx.drawImage(thumbVideo, 0, 0, canvas.width, canvas.height);
 
-      } catch (error) {
-        console.error("MarketFlow video trimming:", error);
-        status.textContent =
-          (error.message || "Video trimming failed.") +
-          " Your original video is still available.";
-
-      } finally {
-        trimButton.disabled = false;
+          const img = document.createElement("img");
+          img.src = canvas.toDataURL("image/jpeg", 0.65);
+          img.alt = "";
+          strip.appendChild(img);
+        } catch (_) {
+          break;
+        }
       }
-    };
+
+      if (!strip.children.length) {
+        status.textContent =
+          "Timeline thumbnails unavailable. You can still trim using the handles.";
+      }
+
+    } catch (error) {
+      console.warn("MarketFlow filmstrip:", error);
+      status.textContent =
+        "Timeline thumbnails unavailable. You can still trim using the handles.";
+    } finally {
+      thumbVideo.removeAttribute("src");
+      thumbVideo.load();
+      URL.revokeObjectURL(thumbUrl);
+    }
   }
 
   function validateMediaFile(file) {
@@ -415,6 +461,293 @@
     return null;
   }
 
+  function makePreview(file, container, onTrimmed) {
+    revokePreview();
+    previewUrl = URL.createObjectURL(file);
+
+    if (file.type.startsWith("image/")) {
+      container.innerHTML = `
+        <img class="mf-media-preview"
+          src="${previewUrl}" alt="Selected photo preview">
+      `;
+      return;
+    }
+
+    if (!file.type.startsWith("video/")) return;
+
+    container.innerHTML = `
+      <video class="mf-media-preview" id="mfMediaPreviewVideo"
+        src="${previewUrl}" controls playsinline preload="metadata"></video>
+
+      <div class="mf-trim-editor">
+        <div class="mf-trim-heading">
+          <span>Trim your video</span>
+          <span class="mf-trim-duration" id="mfTrimDuration">
+            Select a section
+          </span>
+        </div>
+
+        <div class="mf-trim-track" id="mfTrimTrack">
+          <div class="mf-trim-thumbs" id="mfTrimThumbs"></div>
+          <div class="mf-trim-dim left" id="mfTrimLeftDim"></div>
+          <div class="mf-trim-dim right" id="mfTrimRightDim"></div>
+          <div class="mf-trim-selected" id="mfTrimSelected"></div>
+          <div class="mf-trim-playhead" id="mfTrimPlayhead"></div>
+          <div class="mf-trim-handle" id="mfTrimStartHandle"
+            role="slider" aria-label="Trim start"></div>
+          <div class="mf-trim-handle" id="mfTrimEndHandle"
+            role="slider" aria-label="Trim end"></div>
+        </div>
+
+        <div class="mf-trim-time-row">
+          <span id="mfTrimStartLabel">00:00</span>
+          <span id="mfTrimEndLabel">00:00</span>
+        </div>
+
+        <div class="mf-trim-actions">
+          <button type="button" class="mf-trim-preview"
+            id="mfTrimPreviewButton">▶ Preview selection</button>
+          <button type="button" class="mf-trim-apply"
+            id="mfTrimButton">Apply trim</button>
+        </div>
+
+        <p class="mf-trim-muted" id="mfTrimInfo">
+          Drag the orange handles to choose the part you want to keep.
+        </p>
+        <p class="mf-media-trim-status" id="mfTrimStatus"></p>
+      </div>
+    `;
+
+    const video = container.querySelector("#mfMediaPreviewVideo");
+    const track = container.querySelector("#mfTrimTrack");
+    const strip = container.querySelector("#mfTrimThumbs");
+    const startHandle = container.querySelector("#mfTrimStartHandle");
+    const endHandle = container.querySelector("#mfTrimEndHandle");
+    const selected = container.querySelector("#mfTrimSelected");
+    const leftDim = container.querySelector("#mfTrimLeftDim");
+    const rightDim = container.querySelector("#mfTrimRightDim");
+    const playhead = container.querySelector("#mfTrimPlayhead");
+    const startLabel = container.querySelector("#mfTrimStartLabel");
+    const endLabel = container.querySelector("#mfTrimEndLabel");
+    const durationLabel = container.querySelector("#mfTrimDuration");
+    const info = container.querySelector("#mfTrimInfo");
+    const status = container.querySelector("#mfTrimStatus");
+    const trimButton = container.querySelector("#mfTrimButton");
+    const previewButton = container.querySelector("#mfTrimPreviewButton");
+
+    let duration = 0;
+    let start = 0;
+    let end = 0;
+    let dragging = null;
+    let previewing = false;
+    let lastTrimmedFile = null;
+
+    function updateTimeline() {
+      if (!duration) return;
+
+      const left = (start / duration) * 100;
+      const right = (end / duration) * 100;
+
+      startHandle.style.left = `calc(${left}% - 8px)`;
+      endHandle.style.left = `calc(${right}% - 8px)`;
+
+      selected.style.left = left + "%";
+      selected.style.width = (right - left) + "%";
+
+      leftDim.style.width = left + "%";
+      rightDim.style.width = (100 - right) + "%";
+
+      startLabel.textContent = formatTime(start);
+      endLabel.textContent = formatTime(end);
+
+      durationLabel.textContent =
+        formatTime(end - start) + " selected";
+
+      startHandle.setAttribute("aria-valuenow", start.toFixed(1));
+      endHandle.setAttribute("aria-valuenow", end.toFixed(1));
+    }
+
+    function updatePlayhead() {
+      if (!duration) return;
+      const percent = Math.min(100, Math.max(
+        0, (video.currentTime / duration) * 100
+      ));
+      playhead.style.left = percent + "%";
+    }
+
+    function setHandleFromPointer(which, clientX) {
+      const rect = track.getBoundingClientRect();
+      if (!rect.width) return;
+
+      const percent = Math.min(
+        1,
+        Math.max(0, (clientX - rect.left) / rect.width)
+      );
+
+      const time = percent * duration;
+      const minGap = Math.min(0.5, duration / 10);
+
+      if (which === "start") {
+        start = Math.max(0, Math.min(time, end - minGap));
+      } else {
+        end = Math.min(duration, Math.max(time, start + minGap));
+      }
+
+      updateTimeline();
+    }
+
+    function startDragging(which, event) {
+      event.preventDefault();
+      event.stopPropagation();
+      dragging = which;
+
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch (_) {}
+
+      setHandleFromPointer(which, event.clientX);
+    }
+
+    [startHandle, endHandle].forEach((handle, index) => {
+      const which = index === 0 ? "start" : "end";
+
+      handle.addEventListener("pointerdown", event => {
+        startDragging(which, event);
+      });
+
+      handle.addEventListener("pointermove", event => {
+        if (dragging === which) {
+          setHandleFromPointer(which, event.clientX);
+        }
+      });
+
+      const stopDragging = () => {
+        if (dragging === which) dragging = null;
+      };
+
+      handle.addEventListener("pointerup", stopDragging);
+      handle.addEventListener("pointercancel", stopDragging);
+      handle.addEventListener("lostpointercapture", stopDragging);
+    });
+
+    track.addEventListener("pointerdown", event => {
+      if (
+        event.target === startHandle ||
+        event.target === endHandle
+      ) return;
+
+      const rect = track.getBoundingClientRect();
+      const time = ((event.clientX - rect.left) / rect.width) * duration;
+
+      const which = Math.abs(time - start) <= Math.abs(time - end)
+        ? "start"
+        : "end";
+
+      setHandleFromPointer(which, event.clientX);
+    });
+
+    video.onloadedmetadata = async () => {
+      duration = video.duration;
+
+      if (!Number.isFinite(duration) || duration <= 0) {
+        info.textContent = "Could not read this video's duration.";
+        trimButton.disabled = true;
+        return;
+      }
+
+      start = 0;
+      end = duration;
+      updateTimeline();
+
+      info.textContent =
+        "Drag the orange handles to select the exact section to keep.";
+
+      await makeFilmstrip(file, strip, duration, status);
+    };
+
+    video.addEventListener("timeupdate", () => {
+      updatePlayhead();
+
+      if (previewing && video.currentTime >= end) {
+        video.pause();
+        previewing = false;
+        video.currentTime = start;
+        previewButton.textContent = "▶ Preview selection";
+      }
+    });
+
+    previewButton.onclick = async () => {
+      if (!duration) return;
+
+      if (previewing) {
+        video.pause();
+        previewing = false;
+        previewButton.textContent = "▶ Preview selection";
+        return;
+      }
+
+      video.currentTime = start;
+      previewing = true;
+      previewButton.textContent = "Ⅱ Pause preview";
+
+      try {
+        await video.play();
+      } catch (error) {
+        previewing = false;
+        previewButton.textContent = "▶ Preview selection";
+        status.textContent = "Could not play the selected section.";
+      }
+    };
+
+    trimButton.onclick = async () => {
+      if (!duration || trimBusy) return;
+
+      if (end <= start) {
+        status.textContent = "Choose a valid video section.";
+        return;
+      }
+
+      trimButton.disabled = true;
+      previewButton.disabled = true;
+      video.pause();
+      previewing = false;
+      previewButton.textContent = "▶ Preview selection";
+
+      try {
+        const trimmedFile = await trimVideoWithFFmpeg(
+          file,
+          start,
+          end,
+          status
+        );
+
+        lastTrimmedFile = trimmedFile;
+
+        if (typeof onTrimmed === "function") {
+          onTrimmed(trimmedFile);
+        }
+
+        status.textContent =
+          "Trim saved! You can adjust the handles and apply another trim. " +
+          "The original video is preserved while this editor stays open.";
+
+        info.textContent =
+          "Your latest trimmed version is ready for posting. " +
+          "You can still adjust the selection and apply trim again.";
+
+      } catch (error) {
+        console.error("MarketFlow video trimming:", error);
+        status.textContent =
+          (error.message || "Video trimming failed.") +
+          " Your original video is still available.";
+
+      } finally {
+        trimButton.disabled = false;
+        previewButton.disabled = false;
+      }
+    };
+  }
+
   // Enhance the existing new-post composer.
   const originalRender = n.render;
 
@@ -425,7 +758,6 @@
     const fileName = overlay?.querySelector("#mfFileName");
 
     if (!fileName) return;
-
     if (overlay.querySelector("#mfComposerPreview")) return;
 
     const tools = document.createElement("div");
@@ -451,7 +783,6 @@
       if (!file) return;
 
       const problem = validateMediaFile(file);
-
       if (problem) {
         alert(problem);
         return;
@@ -463,7 +794,7 @@
       makePreview(file, preview, trimmed => {
         this.selectedFile = trimmed;
         fileName.textContent = "Selected: " + trimmed.name;
-        makePreview(trimmed, preview, () => {});
+        status.textContent = "Trimmed video ready to publish.";
       });
 
       status.textContent = "";
@@ -526,7 +857,6 @@
       if (post.user_id !== user.id) return;
 
       const card = cards[index];
-
       if (!card || card.dataset.mfEditReady) return;
 
       card.dataset.mfEditReady = "true";
@@ -538,7 +868,6 @@
       edit.className = "mf-dark";
       edit.type = "button";
       edit.textContent = "✏️ Edit post";
-
       edit.onclick = () => this.openMediaPostEditor(post);
 
       actions.appendChild(edit);
@@ -559,7 +888,6 @@
       return decodeURIComponent(
         url.pathname.slice(index + marker.length)
       );
-
     } catch (_) {
       return null;
     }
@@ -572,7 +900,6 @@
 
   n.openMediaPostEditor = function(post) {
     const user = this.user();
-
     if (!user || post.user_id !== user.id) return;
 
     this.closeMediaPostEditor();
@@ -641,7 +968,7 @@
 
       makePreview(selectedFile, preview, trimmed => {
         selectedFile = trimmed;
-        makePreview(trimmed, preview, () => {});
+        status.textContent = "Trimmed replacement ready to save.";
       });
     };
 
@@ -735,7 +1062,6 @@
         }
 
         alert("Post updated successfully!");
-
         this.closeMediaPostEditor();
         await this.loadFeed();
 
@@ -754,5 +1080,5 @@
     };
   };
 
-  console.log("MarketFlow post media tools loaded.");
+  console.log("MarketFlow modern video trimming tools loaded.");
 })();
