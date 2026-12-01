@@ -9,10 +9,6 @@
 
   const reactions = ["👍", "❤️", "😂", "😮", "😢", "🔥"];
 
-  /* =========================================
-     MARKETFLOW COMPACT CHAT DESIGN
-  ========================================= */
-
   const style = document.createElement("style");
   style.id = "mf-chat-compact-style";
 
@@ -87,15 +83,79 @@
 
     #mfMessagesArea .mf-chat-message {
       display: flex;
-      flex-direction: column;
-      max-width: 84%;
+      flex-direction: row;
+      align-items: flex-end;
+      gap: 6px;
+      max-width: 92%;
       align-self: flex-start;
       min-width: 0;
     }
 
     #mfMessagesArea .mf-chat-message.mine {
       align-self: flex-end;
+      flex-direction: row-reverse;
+    }
+
+    #mfMessagesArea .mf-chat-message-content {
+      display: flex;
+      flex-direction: column;
+      max-width: calc(100% - 34px);
+      min-width: 0;
+    }
+
+    #mfMessagesArea .mf-chat-message.mine .mf-chat-message-content {
       align-items: flex-end;
+    }
+
+    #mfMessagesArea .mf-chat-avatar-button,
+    #mfMessagesArea .mf-chat-header-avatar-button {
+      display: inline-flex;
+      flex-shrink: 0;
+      align-items: center;
+      justify-content: center;
+      padding: 0 !important;
+      margin: 0 0 18px;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      line-height: 0;
+    }
+
+    #mfMessagesArea .mf-chat-header-avatar-button {
+      margin: 0;
+    }
+
+    #mfMessagesArea .mf-chat-avatar-button .mf-network-avatar,
+    #mfMessagesArea .mf-chat-avatar-button .mf-network-avatar-placeholder {
+      width: 27px;
+      height: 27px;
+      min-width: 27px;
+      border-radius: 50%;
+      object-fit: cover;
+      font-size: 11px;
+    }
+
+    #mfMessagesArea .mf-chat-header-avatar-button .mf-network-avatar,
+    #mfMessagesArea .mf-chat-header-avatar-button .mf-network-avatar-placeholder {
+      width: 36px;
+      height: 36px;
+      min-width: 36px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
+    #mfMessagesArea .mf-chat-profile-name {
+      padding: 0 !important;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    #mfMessagesArea .mf-chat-profile-name:hover {
+      color: #ff963d;
     }
 
     #mfMessagesArea .mf-chat-bubble {
@@ -271,7 +331,7 @@
       }
 
       #mfMessagesArea .mf-chat-message {
-        max-width: 88%;
+        max-width: 96%;
       }
 
       #mfMessagesArea .mf-chat-bubble {
@@ -293,6 +353,36 @@
   const existingStyle = document.getElementById(style.id);
   if (existingStyle) existingStyle.remove();
   document.head.appendChild(style);
+
+  function openMemberProfile(memberId) {
+    if (!memberId) return;
+
+    if (typeof network.showProfile === "function") {
+      network.showProfile(memberId);
+    } else {
+      console.warn("MarketFlow profile-opening function was not found.");
+    }
+  }
+
+  function makeAvatar(profile, extraClass = "") {
+    const name = network.escape(profile?.full_name || "Member");
+    const avatarUrl = profile?.avatar_url;
+
+    const content = avatarUrl
+      ? `<img class="mf-network-avatar" src="${network.escape(avatarUrl)}" alt="${name}">`
+      : `<div class="mf-network-avatar-placeholder">${name.charAt(0)}</div>`;
+
+    return `
+      <button
+        type="button"
+        class="${extraClass}"
+        data-open-member-profile="${network.escape(profile?.id || "")}"
+        aria-label="View ${name}'s profile"
+        title="View profile">
+        ${content}
+      </button>
+    `;
+  }
 
   /* =========================================
      MESSAGE REACTIONS
@@ -361,6 +451,7 @@
 
     if (!sb || !user || !area) return;
 
+    this.chatUserId = memberId;
     area.innerHTML = '<div class="mf-network-status">Opening conversation...</div>';
 
     try {
@@ -371,6 +462,18 @@
         .single();
 
       if (profileError) throw profileError;
+
+      const { data: currentPerson } = await sb
+        .from("profiles")
+        .select("id,full_name,avatar_url")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      const ownProfile = currentPerson || {
+        id: user.id,
+        full_name: user.user_metadata?.full_name || "You",
+        avatar_url: null
+      };
 
       const { data: messages, error } = await sb
         .from("messages")
@@ -431,13 +534,10 @@
 
       const name = this.escape(person.full_name || "MarketFlow member");
 
-      const avatar = person.avatar_url
-        ? `<img class="mf-network-avatar" src="${this.escape(person.avatar_url)}" alt="">`
-        : `<div class="mf-network-avatar-placeholder">${this.escape(name.charAt(0))}</div>`;
-
       const messageHTML = messages?.length
         ? messages.map(message => {
             const mine = message.sender_id === user.id;
+            const senderProfile = mine ? ownProfile : person;
             const reactionsForMessage = grouped[message.id] || {};
 
             const summaries = Object.entries(reactionsForMessage)
@@ -463,26 +563,30 @@
 
             return `
               <div class="mf-chat-message ${mine ? "mine" : ""}">
-                <div class="mf-chat-bubble">
-                  ${this.escape(message.content || "")}
-                  <div class="mf-chat-time-small">
-                    ${this.escape(new Date(message.created_at).toLocaleString())}
+                ${makeAvatar(senderProfile, "mf-chat-avatar-button")}
+
+                <div class="mf-chat-message-content">
+                  <div class="mf-chat-bubble">
+                    ${this.escape(message.content || "")}
+                    <div class="mf-chat-time-small">
+                      ${this.escape(new Date(message.created_at).toLocaleString())}
+                    </div>
                   </div>
-                </div>
 
-                <div class="mf-message-reaction-line">
-                  ${summaries}
-                  <button
-                    class="mf-message-react-trigger"
-                    data-toggle-message-picker="${this.escape(message.id)}">
-                    ☺ React
-                  </button>
-                </div>
+                  <div class="mf-message-reaction-line">
+                    ${summaries}
+                    <button
+                      class="mf-message-react-trigger"
+                      data-toggle-message-picker="${this.escape(message.id)}">
+                      ☺ React
+                    </button>
+                  </div>
 
-                <div
-                  class="mf-message-reaction-picker"
-                  data-message-picker="${this.escape(message.id)}">
-                  ${picker}
+                  <div
+                    class="mf-message-reaction-picker"
+                    data-message-picker="${this.escape(message.id)}">
+                    ${picker}
+                  </div>
                 </div>
               </div>
             `;
@@ -492,9 +596,14 @@
       area.innerHTML = `
         <div class="mf-chat-header">
           <button class="mf-chat-back" id="mfChatBack">←</button>
-          ${avatar}
+          ${makeAvatar(person, "mf-chat-header-avatar-button")}
           <div class="mf-chat-header-info">
-            <div class="mf-chat-header-name">${name}</div>
+            <button
+              type="button"
+              class="mf-chat-profile-name mf-chat-header-name"
+              data-open-member-profile="${this.escape(person.id)}">
+              ${name}
+            </button>
             <div class="mf-chat-header-subtitle">
               ${this.escape(person.headline || "MarketFlow member")}
             </div>
@@ -523,6 +632,12 @@
         this.chatUserId = null;
         await this.renderInbox();
       };
+
+      area.querySelectorAll("[data-open-member-profile]").forEach(button => {
+        button.onclick = () => {
+          openMemberProfile(button.dataset.openMemberProfile);
+        };
+      });
 
       const input = area.querySelector("#mfMessageText");
       const send = area.querySelector("#mfSendMessage");
@@ -569,5 +684,5 @@
     }
   };
 
-  console.log("MarketFlow compact chat and message reactions loaded.");
+  console.log("MarketFlow compact chat, clickable profile pictures and message reactions loaded.");
 })();
