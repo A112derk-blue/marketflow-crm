@@ -1117,3 +1117,340 @@
     addLauncher();
   }
 })();
+
+  // ==========================================
+  // MARKETFLOW MESSAGE NOTIFICATIONS UPGRADE
+  // ==========================================
+
+  const notificationStyle = document.createElement("style");
+  notificationStyle.textContent = `
+    .mf-network-launcher {
+      position:fixed!important;
+      right:22px!important;
+      bottom:22px!important;
+      left:auto!important;
+      z-index:9998!important;
+      display:flex!important;
+      align-items:center!important;
+      gap:10px!important;
+      background:#ff7200!important;
+      color:#fff!important;
+      border:0!important;
+      border-radius:999px!important;
+      padding:15px 22px!important;
+      font-size:14px!important;
+      font-weight:850!important;
+      box-shadow:0 10px 32px #ff720066!important;
+      cursor:pointer!important;
+      transition:transform .2s,box-shadow .2s!important;
+    }
+    .mf-network-launcher:hover {
+      transform:translateY(-3px)!important;
+      box-shadow:0 14px 38px #ff720088!important;
+    }
+    .mf-network-launcher-badge {
+      display:none;
+      min-width:21px;
+      height:21px;
+      padding:0 6px;
+      box-sizing:border-box;
+      align-items:center;
+      justify-content:center;
+      border-radius:20px;
+      background:#fff;
+      color:#e85e00;
+      font-size:11px;
+      font-weight:900;
+    }
+    .mf-message-notification {
+      position:fixed;
+      top:18px;
+      right:18px;
+      z-index:10005;
+      width:calc(100vw - 36px);
+      max-width:350px;
+      box-sizing:border-box;
+      padding:15px;
+      background:#18181b;
+      color:#fff;
+      border:1px solid #ff7200;
+      border-radius:14px;
+      box-shadow:0 12px 38px #0009;
+      cursor:pointer;
+      font-family:Arial,sans-serif;
+      animation:mfNotificationIn .25s ease-out;
+    }
+    .mf-message-notification strong {
+      display:block;
+      color:#ff963d;
+      margin-bottom:6px;
+    }
+    .mf-message-notification p {
+      margin:0;
+      font-size:13px;
+      line-height:1.5;
+      color:#eee;
+      overflow-wrap:anywhere;
+    }
+    .mf-message-notification small {
+      display:block;
+      margin-top:9px;
+      color:#ff963d;
+      font-size:11px;
+    }
+    @keyframes mfNotificationIn {
+      from {opacity:0;transform:translateY(-10px)}
+      to {opacity:1;transform:translateY(0)}
+    }
+    @media(max-width:600px) {
+      .mf-network-launcher {
+        right:14px!important;
+        bottom:14px!important;
+        padding:13px 17px!important;
+      }
+      .mf-message-notification {
+        top:12px;
+        right:12px;
+        width:calc(100vw - 24px);
+      }
+    }
+  `;
+  document.head.appendChild(notificationStyle);
+
+  network.notificationChannel = null;
+  network.notificationUserId = null;
+  network.notificationSeen = new Set();
+  network.notificationToastTimer = null;
+  network.notificationAuthSubscription = null;
+
+  network.updateUnreadMessageCount = async function() {
+    const sb = this.client();
+    const user = this.user();
+    if (!sb || !user) return;
+
+    try {
+      const { data, error } = await sb
+        .from("messages")
+        .select("id")
+        .eq("recipient_id", user.id)
+        .is("read_at", null);
+
+      if (error) throw error;
+
+      const count = data?.length || 0;
+      const button = document.querySelector(".mf-network-launcher");
+      if (!button) return;
+
+      let badge = button.querySelector(".mf-network-launcher-badge");
+
+      if (!badge) {
+        badge = document.createElement("span");
+        badge.className = "mf-network-launcher-badge";
+        button.appendChild(badge);
+      }
+
+      badge.textContent = count > 99 ? "99+" : String(count);
+      badge.style.display = count ? "inline-flex" : "none";
+      button.setAttribute(
+        "aria-label",
+        count ? `MarketFlow Network, ${count} unread messages` : "MarketFlow Network"
+      );
+    } catch (error) {
+      console.warn("Could not update unread message count:", error);
+    }
+  };
+
+  network.showMessageNotification = async function(message) {
+    const user = this.user();
+    const sb = this.client();
+
+    if (!user || !sb || !message?.id) return;
+    if (this.notificationSeen.has(message.id)) return;
+
+    this.notificationSeen.add(message.id);
+
+    // If this conversation is already open, refresh it instead.
+    if (
+      this.overlay &&
+      this.activeSection === "Messages" &&
+      this.chatUserId === message.sender_id
+    ) {
+      await this.renderConversation(message.sender_id);
+      await this.updateUnreadMessageCount();
+      return;
+    }
+
+    try {
+      const { data: sender } = await sb
+        .from("profiles")
+        .select("full_name")
+        .eq("id", message.sender_id)
+        .maybeSingle();
+
+      const senderName = sender?.full_name || "Someone";
+      const preview = String(message.content || "Sent you a message.");
+      let toast = document.querySelector(".mf-message-notification");
+
+      if (toast) toast.remove();
+
+      toast = document.createElement("div");
+      toast.className = "mf-message-notification";
+      toast.setAttribute("role", "button");
+      toast.setAttribute("tabindex", "0");
+
+      toast.innerHTML = `
+        <strong>New message from ${this.escape(senderName)}</strong>
+        <p>${this.escape(preview.length > 120 ? preview.slice(0, 120) + "…" : preview)}</p>
+        <small>Tap to open conversation →</small>
+      `;
+
+      const openChat = async () => {
+        toast.remove();
+        clearTimeout(this.notificationToastTimer);
+
+        if (!this.overlay) {
+          await this.open();
+        }
+
+        this.navigationHistory = [];
+        this.chatUserId = message.sender_id;
+        this.viewingProfileId = null;
+        this.activeSection = "Messages";
+        await this.render();
+      };
+
+      toast.onclick = openChat;
+      toast.onkeydown = event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          openChat();
+        }
+      };
+
+      document.body.appendChild(toast);
+
+      clearTimeout(this.notificationToastTimer);
+      this.notificationToastTimer = setTimeout(() => {
+        toast.remove();
+      }, 9000);
+
+      await this.updateUnreadMessageCount();
+    } catch (error) {
+      console.warn("Message notification error:", error);
+    }
+  };
+
+  network.stopMessageNotifications = async function() {
+    const sb = this.client();
+
+    if (this.notificationChannel && sb) {
+      try {
+        await sb.removeChannel(this.notificationChannel);
+      } catch (error) {
+        console.warn("Could not close notification channel:", error);
+      }
+    }
+
+    this.notificationChannel = null;
+    this.notificationUserId = null;
+    this.notificationSeen.clear();
+  };
+
+  network.startMessageNotifications = async function() {
+    const sb = this.client();
+    const user = this.user();
+
+    if (!sb || !user) return;
+
+    if (this.notificationUserId === user.id && this.notificationChannel) {
+      await this.updateUnreadMessageCount();
+      return;
+    }
+
+    if (this.notificationUserId !== user.id) {
+      await this.stopMessageNotifications();
+    }
+
+    this.notificationUserId = user.id;
+
+    this.notificationChannel = sb
+      .channel("marketflow-message-alerts-" + user.id)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "messages",
+          filter: "recipient_id=eq." + user.id
+        },
+        async payload => {
+          if (payload.new) {
+            await this.showMessageNotification(payload.new);
+          }
+        }
+      )
+      .subscribe(status => {
+        console.log("MarketFlow message notifications:", status);
+      });
+
+    await this.updateUnreadMessageCount();
+  };
+
+  // Keep the unread badge accurate when a conversation is opened.
+  const originalRenderConversation = network.renderConversation;
+
+  network.renderConversation = async function(memberId) {
+    await originalRenderConversation.call(this, memberId);
+    await this.updateUnreadMessageCount();
+  };
+
+  // Start listening after the CRM has loaded the signed-in user.
+  const notificationStartup = setInterval(async () => {
+    const sb = network.client();
+
+    if (!sb) return;
+
+    if (!network.notificationAuthSubscription && sb.auth) {
+      const { data } = sb.auth.onAuthStateChange((event, session) => {
+        setTimeout(async () => {
+          if (session?.user) {
+            await network.startMessageNotifications();
+          } else {
+            await network.stopMessageNotifications();
+            const toast = document.querySelector(".mf-message-notification");
+            if (toast) toast.remove();
+          }
+        }, 0);
+      });
+
+      network.notificationAuthSubscription = data?.subscription || null;
+    }
+
+    const user = network.user();
+
+    if (user) {
+      await network.startMessageNotifications();
+      await network.updateUnreadMessageCount();
+    } else if (network.notificationUserId) {
+      await network.stopMessageNotifications();
+    }
+  }, 3000);
+
+  // Check the unread count periodically as an additional safeguard.
+  setInterval(() => {
+    if (network.user()) network.updateUnreadMessageCount();
+  }, 15000);
+
+  // Give the existing launcher its new premium appearance.
+  const launcher = document.querySelector(".mf-network-launcher");
+
+  if (launcher) {
+    launcher.innerHTML = `
+      <span>MarketFlow Network</span>
+      <span class="mf-network-launcher-badge"></span>
+    `;
+    launcher.style.left = "auto";
+    launcher.style.right = "22px";
+    launcher.style.bottom = "22px";
+  }
+
