@@ -1,6 +1,7 @@
 
 (() => {
   const n = window.MarketFlowNetwork;
+
   if (!n) {
     console.error("MarketFlow Network has not loaded.");
     return;
@@ -53,8 +54,10 @@
   let previewUrl = null;
 
   function revokePreview() {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    previewUrl = null;
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+      previewUrl = null;
+    }
   }
 
   function makePreview(file, container, onTrimmed) {
@@ -89,11 +92,14 @@
     `;
 
     const video = container.querySelector("#mfMediaPreviewVideo");
+
     video.onloadedmetadata = () => {
       container.querySelector("#mfTrimEnd").value =
         video.duration.toFixed(1);
+
       container.querySelector("#mfTrimEnd").max = video.duration;
       container.querySelector("#mfTrimStart").max = video.duration;
+
       container.querySelector("#mfTrimInfo").textContent =
         "Original duration: " + video.duration.toFixed(1) + " seconds.";
     };
@@ -103,8 +109,13 @@
       const start = Number(container.querySelector("#mfTrimStart").value);
       const end = Number(container.querySelector("#mfTrimEnd").value);
 
-      if (!Number.isFinite(start) || !Number.isFinite(end) ||
-          start < 0 || end <= start || end > video.duration) {
+      if (
+        !Number.isFinite(start) ||
+        !Number.isFinite(end) ||
+        start < 0 ||
+        end <= start ||
+        end > video.duration
+      ) {
         status.textContent = "Enter a valid start and end time.";
         return;
       }
@@ -119,7 +130,10 @@
       button.disabled = true;
       status.textContent = "Creating trimmed video...";
 
-      let stream;
+      let stream = null;
+      let frameCallbackId = null;
+      let safetyTimer = null;
+      let finished = false;
 
       try {
         const mimeTypes = [
@@ -127,58 +141,131 @@
           "video/webm;codecs=vp8,opus",
           "video/webm"
         ];
-        const mime = mimeTypes.find(t =>
-          MediaRecorder.isTypeSupported(t)
+
+        const mime = mimeTypes.find(type =>
+          MediaRecorder.isTypeSupported(type)
         );
 
-        if (!mime) throw new Error("No supported video recording format.");
+        if (!mime) {
+          throw new Error("No supported video recording format.");
+        }
 
         video.pause();
 
         await new Promise((resolve, reject) => {
           const timeout = setTimeout(
-            () => reject(new Error("Video seeking timed out.")), 10000
+            () => reject(new Error("Video seeking timed out.")),
+            10000
           );
-          video.addEventListener("seeked", () => {
+
+          const onSeeked = () => {
             clearTimeout(timeout);
             resolve();
-          }, { once: true });
+          };
+
+          video.addEventListener("seeked", onSeeked, { once: true });
           video.currentTime = start;
+
+          if (Math.abs(video.currentTime - start) < 0.01 && video.readyState >= 2) {
+            clearTimeout(timeout);
+            resolve();
+          }
         });
 
         stream = video.captureStream();
+
         const recorder = new MediaRecorder(stream, { mimeType });
         const chunks = [];
 
         const recording = new Promise((resolve, reject) => {
-          recorder.ondataavailable = e => {
-            if (e.data?.size) chunks.push(e.data);
+          recorder.ondataavailable = event => {
+            if (event.data && event.data.size) {
+              chunks.push(event.data);
+            }
           };
-          recorder.onerror = () => reject(new Error("Recording failed."));
+
+          recorder.onerror = () => {
+            reject(new Error("Video recording failed."));
+          };
+
           recorder.onstop = resolve;
         });
 
-        video.ontimeupdate = () => {
-          if (video.currentTime >= end) {
-            video.pause();
-            if (recorder.state !== "inactive") recorder.stop();
+        const stopAtEnd = () => {
+          if (finished) return;
+          finished = true;
+
+          video.pause();
+
+          if (recorder.state !== "inactive") {
+            recorder.stop();
           }
         };
 
-        recorder.start(200);
+        // Main stop condition: use the actual video timestamp.
+        const checkVideoTime = () => {
+          if (finished) return;
+
+          if (video.currentTime >= end) {
+            stopAtEnd();
+            return;
+          }
+
+          if (video.requestVideoFrameCallback) {
+            frameCallbackId = video.requestVideoFrameCallback(
+              (now, metadata) => {
+                if (metadata.mediaTime >= end) {
+                  stopAtEnd();
+                } else {
+                  checkVideoTime();
+                }
+              }
+            );
+          }
+        };
+
+        // Fallback for browsers without requestVideoFrameCallback.
+        video.ontimeupdate = () => {
+          if (video.currentTime >= end) {
+            stopAtEnd();
+          }
+        };
+
+        video.onended = stopAtEnd;
+
+        recorder.start(100);
+
+        // Safety fallback if the browser stops advancing video time.
+        safetyTimer = setTimeout(() => {
+          stopAtEnd();
+        }, Math.max(10000, (end - start) * 3000 + 10000));
+
         await video.play();
 
-        const timeout = setTimeout(() => {
-          if (recorder.state !== "inactive") recorder.stop();
-        }, Math.max(250, (end - start) * 1000));
+        checkVideoTime();
 
         await recording;
-        clearTimeout(timeout);
+
+        if (safetyTimer) clearTimeout(safetyTimer);
+
+        if (
+          frameCallbackId !== null &&
+          video.cancelVideoFrameCallback
+        ) {
+          video.cancelVideoFrameCallback(frameCallbackId);
+        }
+
+        video.pause();
         video.ontimeupdate = null;
-        stream.getTracks().forEach(t => t.stop());
+        video.onended = null;
+
+        stream.getTracks().forEach(track => track.stop());
 
         const blob = new Blob(chunks, { type: mime });
-        if (!blob.size) throw new Error("The trimmed video is empty.");
+
+        if (!blob.size) {
+          throw new Error("The trimmed video is empty.");
+        }
 
         const trimmedFile = new File(
           [blob],
@@ -187,11 +274,34 @@
         );
 
         onTrimmed(trimmedFile);
-        status.textContent = "Trimmed video ready.";
+
+        status.textContent =
+          "Trimmed video ready. Selected section: " +
+          start.toFixed(1) + "s to " + end.toFixed(1) + "s.";
+
       } catch (error) {
-        if (stream) stream.getTracks().forEach(t => t.stop());
-        status.textContent = error.message +
-          " You can still choose a shorter video.";
+        if (safetyTimer) clearTimeout(safetyTimer);
+
+        if (
+          frameCallbackId !== null &&
+          video.cancelVideoFrameCallback
+        ) {
+          video.cancelVideoFrameCallback(frameCallbackId);
+        }
+
+        video.pause();
+        video.ontimeupdate = null;
+        video.onended = null;
+
+        if (stream) {
+          stream.getTracks().forEach(track => track.stop());
+        }
+
+        status.textContent =
+          error.message + " You can still choose a shorter video.";
+
+        console.error("MarketFlow video trimming:", error);
+
       } finally {
         button.disabled = false;
       }
@@ -206,10 +316,14 @@
 
     const overlay = this.overlay;
     const fileName = overlay?.querySelector("#mfFileName");
+
     if (!fileName) return;
+
+    if (overlay.querySelector("#mfComposerPreview")) return;
 
     const tools = document.createElement("div");
     tools.className = "mf-media-tools";
+
     tools.innerHTML = `
       <div id="mfComposerPreview"></div>
       <button type="button" class="mf-dark" id="mfRemoveComposerMedia">
@@ -228,30 +342,37 @@
 
     const showFile = file => {
       if (!file) return;
+
       this.selectedFile = file;
       fileName.textContent = "Selected: " + file.name;
+
       makePreview(file, preview, trimmed => {
         this.selectedFile = trimmed;
         fileName.textContent = "Selected: " + trimmed.name;
+
         makePreview(trimmed, preview, () => {});
       });
+
       status.textContent = "";
     };
 
-    photo.addEventListener("change", () => {
+    photo?.addEventListener("change", () => {
       if (photo.files?.[0]) showFile(photo.files[0]);
     });
 
-    video.addEventListener("change", () => {
+    video?.addEventListener("change", () => {
       if (video.files?.[0]) showFile(video.files[0]);
     });
 
     remove.onclick = () => {
       this.selectedFile = null;
-      photo.value = "";
-      video.value = "";
+
+      if (photo) photo.value = "";
+      if (video) video.value = "";
+
       revokePreview();
       preview.innerHTML = "";
+
       fileName.textContent = "No photo or video selected";
       status.textContent = "Attachment removed.";
     };
@@ -286,6 +407,7 @@
       if (post.user_id !== user.id) return;
 
       const card = cards[index];
+
       if (!card || card.dataset.mfEditReady) return;
 
       card.dataset.mfEditReady = "true";
@@ -297,6 +419,7 @@
       edit.className = "mf-dark";
       edit.type = "button";
       edit.textContent = "✏️ Edit post";
+
       edit.onclick = () => this.openMediaPostEditor(post);
 
       actions.appendChild(edit);
@@ -311,6 +434,7 @@
 
   n.openMediaPostEditor = function(post) {
     const user = this.user();
+
     if (!user || post.user_id !== user.id) return;
 
     this.closeMediaPostEditor();
@@ -328,6 +452,7 @@
     modal.innerHTML = `
       <div class="mf-media-modal-box">
         <h3>Edit your post</h3>
+
         <label>Post text</label>
         <textarea id="mfEditText">${this.escape(post.content || "")}</textarea>
 
@@ -366,8 +491,10 @@
 
       if (!selectedFile) return;
 
-      if (!selectedFile.type.startsWith("image/") &&
-          !selectedFile.type.startsWith("video/")) {
+      if (
+        !selectedFile.type.startsWith("image/") &&
+        !selectedFile.type.startsWith("video/")
+      ) {
         alert("Choose an image or video.");
         fileInput.value = "";
         selectedFile = null;
@@ -406,8 +533,11 @@
       const status = modal.querySelector("#mfEditStatus");
       const content = modal.querySelector("#mfEditText").value.trim();
 
-      if (!content && !selectedFile &&
-          (remove.checked || !post.media_url)) {
+      if (
+        !content &&
+        !selectedFile &&
+        (remove.checked || !post.media_url)
+      ) {
         status.textContent = "Add text or attach media.";
         return;
       }
@@ -422,7 +552,9 @@
       try {
         if (selectedFile) {
           const ext = selectedFile.name.split(".").pop() || "file";
-          newPath = `${user.id}/posts/${Date.now()}-${Math.random().toString(36).slice(2,7)}.${ext}`;
+
+          newPath =
+            `${user.id}/posts/${Date.now()}-${Math.random().toString(36).slice(2,7)}.${ext}`;
 
           const { error: uploadError } = await sb.storage
             .from("marketflow-media")
@@ -435,30 +567,40 @@
             .getPublicUrl(newPath).data.publicUrl;
 
           mediaType = selectedFile.type.startsWith("video/")
-            ? "video" : "image";
+            ? "video"
+            : "image";
+
         } else if (remove.checked) {
           mediaUrl = null;
           mediaType = null;
         }
 
-        const { error } = await sb.from("posts").update({
-          content,
-          media_url: mediaUrl,
-          media_type: mediaType
-        }).eq("id", post.id).eq("user_id", user.id);
+        const { error } = await sb
+          .from("posts")
+          .update({
+            content,
+            media_url: mediaUrl,
+            media_type: mediaType
+          })
+          .eq("id", post.id)
+          .eq("user_id", user.id);
 
         if (error) throw error;
 
         if (post.media_url && (selectedFile || remove.checked)) {
           const oldPath = this.getStoragePath(post.media_url);
+
           if (oldPath) {
             const { error: cleanupError } = await sb.storage
-              .from("marketflow-media").remove([oldPath]);
+              .from("marketflow-media")
+              .remove([oldPath]);
+
             if (cleanupError) console.warn(cleanupError);
           }
         }
 
         alert("Post updated successfully!");
+
         this.closeMediaPostEditor();
         await this.loadFeed();
 
@@ -466,7 +608,9 @@
         console.error("Post update failed:", error);
 
         if (newPath) {
-          await sb.storage.from("marketflow-media").remove([newPath]);
+          await sb.storage
+            .from("marketflow-media")
+            .remove([newPath]);
         }
 
         status.textContent = "Could not save: " + error.message;
