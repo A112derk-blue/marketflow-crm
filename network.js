@@ -2,187 +2,105 @@
 (() => {
   const style = document.createElement("style");
   style.textContent = `
-    .mf-network-launcher {
-      position:fixed;right:18px;bottom:18px;z-index:9998;
-      background:#ff7200;color:white;border:0;border-radius:30px;
-      padding:14px 20px;font-weight:800;cursor:pointer;
-      box-shadow:0 8px 30px #0008;
-    }
-    .mf-network-overlay {
-      position:fixed;inset:0;z-index:9999;background:#09090b;
-      color:#f7f7f8;overflow:auto;font-family:Arial,sans-serif;
-    }
-    .mf-network {max-width:850px;margin:auto;padding:18px;}
-    .mf-network-top {
-      display:flex;justify-content:space-between;align-items:center;
-      gap:12px;padding:12px 0 20px;border-bottom:1px solid #303036;
-    }
-    .mf-network-title {font-size:23px;font-weight:900}
-    .mf-network-title span {color:#ff7200}
-    .mf-network button {
-      cursor:pointer;border:0;border-radius:9px;padding:10px 14px;
-      font-weight:700;
-    }
-    .mf-network .mf-orange {background:#ff7200;color:white}
-    .mf-network .mf-dark {background:#222228;color:#fff}
-    .mf-network .mf-delete {background:#3a1717;color:#ff7777}
-    .mf-network-tabs {
-      display:flex;gap:8px;overflow-x:auto;padding:15px 0;
-    }
-    .mf-network-tabs button {
-      white-space:nowrap;background:#19191d;color:#ddd;
-    }
-    .mf-network-tabs button.active {
-      background:#ff7200;color:white;
-    }
-    .mf-network-card {
-      background:#121215;border:1px solid #303036;
-      border-radius:15px;padding:17px;margin:14px 0;
-    }
-    .mf-network textarea {
-      width:100%;min-height:100px;resize:vertical;box-sizing:border-box;
-      background:#19191d;color:white;border:1px solid #303036;
-      border-radius:10px;padding:13px;font:inherit;
-    }
-    .mf-network input[type=file] {display:none}
-    .mf-network input[type=search] {
-      width:100%;box-sizing:border-box;background:#19191d;color:white;
-      border:1px solid #303036;border-radius:10px;padding:14px;
-      font:inherit;margin:12px 0;
-    }
-    .mf-network-actions {
-      display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;
-    }
-    .mf-network-muted {color:#a1a1aa;font-size:13px}
-    .mf-network-post {line-height:1.6;white-space:pre-wrap;margin:14px 0}
-    .mf-network-media {
-      width:100%;max-height:480px;object-fit:contain;
-      border-radius:10px;background:#09090b;margin-top:10px;
-    }
-    .mf-network-post-head {font-weight:800}
-    .mf-network-status {padding:12px;color:#ff963d}
-    .mf-network-close {background:#222228;color:white;font-size:18px}
-    .mf-network-post-actions {
-      display:flex;justify-content:flex-end;margin-top:12px;
-      padding-top:12px;border-top:1px solid #303036;
-    }
-    .mf-network-profile {
-      display:flex;gap:13px;align-items:flex-start;
-    }
-    .mf-network-avatar {
-      width:54px;height:54px;flex-shrink:0;border-radius:50%;
-      object-fit:cover;background:#29292f;
-    }
-    .mf-network-avatar-placeholder {
-      width:54px;height:54px;flex-shrink:0;border-radius:50%;
-      background:#29292f;display:flex;align-items:center;
-      justify-content:center;font-size:21px;font-weight:800;
-      color:#ff963d;
-    }
-    .mf-network-profile-info {flex:1;min-width:0}
-    .mf-network-profile-name {font-weight:800;font-size:16px}
-    .mf-network-profile-bio {
-      color:#ddd;font-size:14px;line-height:1.5;margin-top:8px;
-      white-space:pre-wrap;
-    }
-    .mf-network-section-title {
-      font-size:18px;font-weight:800;margin:22px 0 10px;
-    }
-    .mf-network-divider {
-      border:0;border-top:1px solid #303036;margin:16px 0;
-    }
-    @media(max-width:600px) {
-      .mf-network {padding:12px}
-      .mf-network-title {font-size:19px}
-    }
+    .mf-network-launcher{position:fixed;right:18px;bottom:18px;z-index:9998;background:#ff7200;color:white;border:0;border-radius:30px;padding:14px 20px;font-weight:800;cursor:pointer;box-shadow:0 8px 30px #0008}
+    .mf-network-overlay{position:fixed;inset:0;z-index:9999;background:#09090b;color:#f7f7f8;overflow:auto;font-family:Arial,sans-serif}
+    .mf-network{max-width:850px;margin:auto;padding:18px}
+    .mf-network-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0 20px;border-bottom:1px solid #303036}
+    .mf-network-title{font-size:23px;font-weight:900}
+    .mf-network-title span{color:#ff7200}
+    .mf-network button{cursor:pointer;border:0;border-radius:9px;padding:10px 14px;font-weight:700}
+    .mf-orange{background:#ff7200;color:white}
+    .mf-dark{background:#222228;color:#fff}
+    .mf-delete{background:#3a1717;color:#ff7777}
+    .mf-network-tabs{display:flex;gap:8px;overflow-x:auto;padding:15px 0}
+    .mf-network-tabs button{white-space:nowrap;background:#19191d;color:#ddd}
+    .mf-network-tabs button.active{background:#ff7200;color:white}
+    .mf-network-card{background:#121215;border:1px solid #303036;border-radius:15px;padding:17px;margin:14px 0}
+    .mf-network textarea,.mf-network input:not([type=file]),.mf-network select{width:100%;box-sizing:border-box;background:#19191d;color:white;border:1px solid #303036;border-radius:10px;padding:13px;font:inherit;margin:7px 0}
+    .mf-network textarea{min-height:100px;resize:vertical}
+    .mf-network input[type=file]{display:none}
+    .mf-network-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .mf-network-muted{color:#a1a1aa;font-size:13px}
+    .mf-network-post{line-height:1.6;white-space:pre-wrap;margin:14px 0}
+    .mf-network-media{width:100%;max-height:480px;object-fit:contain;border-radius:10px;background:#09090b;margin-top:10px}
+    .mf-network-post-head{font-weight:800}
+    .mf-network-status{padding:12px;color:#ff963d}
+    .mf-network-close{background:#222228;color:white;font-size:18px}
+    .mf-network-post-actions{display:flex;justify-content:flex-end;margin-top:12px;padding-top:12px;border-top:1px solid #303036}
+    .mf-network-profile{display:flex;gap:13px;align-items:flex-start}
+    .mf-network-avatar{width:58px;height:58px;flex-shrink:0;border-radius:50%;object-fit:cover;background:#29292f}
+    .mf-network-avatar-placeholder{width:58px;height:58px;flex-shrink:0;border-radius:50%;background:#29292f;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:800;color:#ff963d}
+    .mf-network-profile-info{flex:1;min-width:0}
+    .mf-network-profile-name{font-weight:800;font-size:16px}
+    .mf-network-profile-bio{color:#ddd;font-size:14px;line-height:1.6;margin-top:8px;white-space:pre-wrap}
+    .mf-network-section-title{font-size:18px;font-weight:800;margin:22px 0 10px}
+    .mf-network-divider{border:0;border-top:1px solid #303036;margin:16px 0}
+    .mf-profile-cover{width:100%;height:190px;object-fit:cover;border-radius:12px;background:#25252b}
+    .mf-profile-avatar{width:112px;height:112px;border-radius:50%;object-fit:cover;background:#29292f;border:4px solid #121215;margin-top:-55px;position:relative}
+    .mf-profile-placeholder{width:112px;height:112px;border-radius:50%;background:#29292f;border:4px solid #121215;margin-top:-55px;position:relative;display:flex;align-items:center;justify-content:center;font-size:38px;color:#ff963d;font-weight:900}
+    .mf-profile-name{font-size:24px;font-weight:900;margin-top:10px}
+    .mf-profile-label{display:block;font-size:13px;color:#ff963d;margin-top:12px}
+    .mf-profile-preview{white-space:pre-wrap;line-height:1.6;color:#ddd}
+    @media(max-width:600px){.mf-network{padding:12px}.mf-network-title{font-size:19px}.mf-profile-cover{height:140px}}
   `;
   document.head.appendChild(style);
 
   const network = {
-    overlay: null,
-    selectedFile: null,
-    activeSection: "Home",
+    overlay:null,
+    selectedFile:null,
+    activeSection:"Home",
 
-    escape(value) {
-      return String(value ?? "").replace(/[&<>"']/g, char => ({
-        "&":"&amp;", "<":"&lt;", ">":"&gt;",
-        '"':"&quot;", "'":"&#39;"
-      })[char]);
+    escape(value){
+      return String(value ?? "").replace(/[&<>"']/g,c=>({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+      })[c]);
     },
 
-    client() {
-      return window.MF?.sb?.();
-    },
+    client(){return window.MF?.sb?.()},
+    user(){return window.MF?.user?.()},
 
-    user() {
-      return window.MF?.user?.();
-    },
-
-    open() {
-      if (!this.overlay) {
-        this.overlay = document.createElement("div");
-        this.overlay.className = "mf-network-overlay";
+    async open(){
+      if(!this.overlay){
+        this.overlay=document.createElement("div");
+        this.overlay.className="mf-network-overlay";
         document.body.appendChild(this.overlay);
       }
-      this.activeSection = "Home";
-      this.render();
-    },
-
-    close() {
-      if (this.overlay) this.overlay.remove();
-      this.overlay = null;
-    },
-
-    async navigate(section) {
-      this.activeSection = section;
+      this.activeSection="Home";
       await this.render();
     },
 
-    async render() {
-      if (!this.overlay) return;
+    close(){
+      if(this.overlay)this.overlay.remove();
+      this.overlay=null;
+    },
 
-      this.selectedFile = null;
-      const user = this.user();
+    async navigate(section){
+      this.activeSection=section;
+      await this.render();
+    },
 
-      const sections = [
-        "Home", "Discover", "Connections",
-        "Messages", "Opportunities", "Businesses"
-      ];
+    async render(){
+      if(!this.overlay)return;
+      this.selectedFile=null;
+      const user=this.user();
+      const sections=["Home","Discover","Connections","My Profile","Messages","Opportunities","Businesses"];
 
-      this.overlay.innerHTML = `
+      this.overlay.innerHTML=`
         <div class="mf-network">
           <div class="mf-network-top">
-            <div class="mf-network-title">
-              MarketFlow <span>Network</span>
-            </div>
+            <div class="mf-network-title">MarketFlow <span>Network</span></div>
             <button class="mf-network-close" id="mfClose">✕</button>
           </div>
-
           <div class="mf-network-tabs">
-            ${sections.map(section => `
-              <button data-section="${section}"
-                class="${this.activeSection === section ? "active" : ""}">
-                ${section}
-              </button>
-            `).join("")}
+            ${sections.map(s=>`<button data-section="${s}" class="${this.activeSection===s?"active":""}">${s}</button>`).join("")}
           </div>
-
           <div id="mfNetworkContent">
-            ${!user ? `
+            ${!user?`<div class="mf-network-card">Please sign in to use MarketFlow Network.</div>`:
+            this.activeSection==="Home"?`
               <div class="mf-network-card">
-                Please sign in to use MarketFlow Network.
-              </div>
-            ` : this.activeSection === "Home" ? `
-              <div class="mf-network-card">
-                <div style="font-weight:800;margin-bottom:12px">
-                  Create a post
-                </div>
-                <textarea id="mfPostText"
-                  placeholder="What would you like to share?"></textarea>
-                <div id="mfFileName" class="mf-network-muted"
-                  style="margin-top:8px">
-                  No photo or video selected
-                </div>
+                <b>Create a post</b>
+                <textarea id="mfPostText" placeholder="What would you like to share?"></textarea>
+                <div id="mfFileName" class="mf-network-muted">No photo or video selected</div>
                 <div class="mf-network-actions">
                   <button class="mf-dark" id="mfPhoto">📷 Photo</button>
                   <button class="mf-dark" id="mfVideo">🎥 Video</button>
@@ -191,601 +109,457 @@
                 <input id="mfPhotoInput" type="file" accept="image/*">
                 <input id="mfVideoInput" type="file" accept="video/*">
               </div>
-
               <div class="mf-network-card">
-                <div style="font-weight:800">Your Home Feed</div>
-                <div class="mf-network-muted">
-                  Posts shared by the MarketFlow community
-                </div>
-                <div id="mfFeed" class="mf-network-status">
-                  Loading posts...
-                </div>
+                <b>Your Home Feed</b>
+                <div class="mf-network-muted">Posts shared by the MarketFlow community</div>
+                <div id="mfFeed" class="mf-network-status">Loading posts...</div>
                 <button class="mf-dark" id="mfRefresh">Refresh feed</button>
-              </div>
-            ` : this.activeSection === "Discover" ? `
+              </div>`:
+            this.activeSection==="Discover"?`
               <div class="mf-network-card">
                 <h3>Discover people</h3>
-                <p class="mf-network-muted">
-                  Find professionals, entrepreneurs, students and
-                  business owners in the MarketFlow community.
-                </p>
-                <input type="search" id="mfMemberSearch"
-                  placeholder="Search members by name...">
-                <div id="mfDiscoverResults"
-                  class="mf-network-status">Finding members...</div>
+                <p class="mf-network-muted">Find professionals, entrepreneurs, students and business owners.</p>
+                <input type="search" id="mfMemberSearch" placeholder="Search members by name...">
+                <div id="mfDiscoverResults" class="mf-network-status">Finding members...</div>
               </div>
-              <div class="mf-network-section-title">
-                Connection requests
-              </div>
-              <div id="mfIncomingRequests"
-                class="mf-network-status">Loading requests...</div>
-            ` : this.activeSection === "Connections" ? `
-              <div class="mf-network-card">
-                <h3>Your connections</h3>
-                <div id="mfConnectionsList"
-                  class="mf-network-status">Loading connections...</div>
-              </div>
-            ` : `
-              <div class="mf-network-card">
-                <h3>${this.escape(this.activeSection)}</h3>
-                <p class="mf-network-muted">
-                  This section is being developed. You can return to
-                  your Home feed anytime by tapping Home above.
-                </p>
-                <button class="mf-orange" id="mfBackHome">
-                  Back to Home
-                </button>
-              </div>
-            `}
+              <div class="mf-network-section-title">Connection requests</div>
+              <div id="mfIncomingRequests" class="mf-network-status">Loading requests...</div>`:
+            this.activeSection==="Connections"?`
+              <div class="mf-network-card"><h3>Your connections</h3><div id="mfConnectionsList" class="mf-network-status">Loading connections...</div></div>`:
+            this.activeSection==="My Profile"?`
+              <div id="mfMyProfile" class="mf-network-status">Loading your profile...</div>`:
+            `<div class="mf-network-card"><h3>${this.escape(this.activeSection)}</h3><p class="mf-network-muted">This section is being developed. Return to Home anytime.</p><button class="mf-orange" id="mfBackHome">Back to Home</button></div>`}
           </div>
-        </div>
-      `;
+        </div>`;
 
-      this.overlay.querySelector("#mfClose").onclick = () => this.close();
-
-      this.overlay.querySelectorAll("[data-section]").forEach(button => {
-        button.onclick = () => this.navigate(button.dataset.section);
+      this.overlay.querySelector("#mfClose").onclick=()=>this.close();
+      this.overlay.querySelectorAll("[data-section]").forEach(b=>{
+        b.onclick=()=>this.navigate(b.dataset.section);
       });
+      if(!user)return;
 
-      if (!user) return;
-
-      if (this.activeSection === "Home") {
-        const photoInput = this.overlay.querySelector("#mfPhotoInput");
-        const videoInput = this.overlay.querySelector("#mfVideoInput");
-
-        this.overlay.querySelector("#mfPhoto").onclick =
-          () => photoInput.click();
-        this.overlay.querySelector("#mfVideo").onclick =
-          () => videoInput.click();
-
-        const updateFile = file => {
-          this.selectedFile = file || null;
-          this.overlay.querySelector("#mfFileName").textContent =
-            file ? "Selected: " + file.name : "No photo or video selected";
+      if(this.activeSection==="Home"){
+        const photo=this.overlay.querySelector("#mfPhotoInput");
+        const video=this.overlay.querySelector("#mfVideoInput");
+        this.overlay.querySelector("#mfPhoto").onclick=()=>photo.click();
+        this.overlay.querySelector("#mfVideo").onclick=()=>video.click();
+        const updateFile=file=>{
+          this.selectedFile=file||null;
+          this.overlay.querySelector("#mfFileName").textContent=file?"Selected: "+file.name:"No photo or video selected";
         };
-
-        photoInput.onchange = () => updateFile(photoInput.files[0]);
-        videoInput.onchange = () => updateFile(videoInput.files[0]);
-
-        this.overlay.querySelector("#mfPublish").onclick =
-          () => this.publish();
-        this.overlay.querySelector("#mfRefresh").onclick =
-          () => this.loadFeed();
-
+        photo.onchange=()=>{video.value="";updateFile(photo.files[0])};
+        video.onchange=()=>{photo.value="";updateFile(video.files[0])};
+        this.overlay.querySelector("#mfPublish").onclick=()=>this.publish();
+        this.overlay.querySelector("#mfRefresh").onclick=()=>this.loadFeed();
         await this.loadFeed();
       }
 
-      if (this.activeSection === "Discover") {
-        const search = this.overlay.querySelector("#mfMemberSearch");
-        search.oninput = () => this.loadDiscover(search.value);
+      if(this.activeSection==="Discover"){
+        const search=this.overlay.querySelector("#mfMemberSearch");
+        search.oninput=()=>this.loadDiscover(search.value);
         await this.loadDiscover("");
         await this.loadIncomingRequests();
       }
+      if(this.activeSection==="Connections")await this.loadConnections();
+      if(this.activeSection==="My Profile")await this.loadMyProfile();
 
-      if (this.activeSection === "Connections") {
-        await this.loadConnections();
-      }
-
-      const back = this.overlay.querySelector("#mfBackHome");
-      if (back) back.onclick = () => this.navigate("Home");
+      const back=this.overlay.querySelector("#mfBackHome");
+      if(back)back.onclick=()=>this.navigate("Home");
     },
 
-    async publish() {
-      const sb = this.client();
-      const user = this.user();
-      if (!sb || !user) return alert("Please sign in first.");
+    async uploadProfileImage(file,kind){
+      const sb=this.client(),user=this.user();
+      if(!file||!sb||!user)return null;
+      if(!file.type.startsWith("image/"))throw new Error("Please select an image file.");
+      if(file.size>5*1024*1024)throw new Error("Profile images must be smaller than 5 MB.");
+      const ext=(file.name.split(".").pop()||"jpg").toLowerCase();
+      const path=`${user.id}/profiles/${kind}-${Date.now()}.${ext}`;
+      const {error}=await sb.storage.from("marketflow-media").upload(path,file,{upsert:false});
+      if(error)throw error;
+      return sb.storage.from("marketflow-media").getPublicUrl(path).data.publicUrl;
+    },
 
-      const content = this.overlay.querySelector("#mfPostText").value.trim();
-      const file = this.selectedFile;
-      const publishButton = this.overlay.querySelector("#mfPublish");
-
-      if (!content && !file) {
-        return alert("Write something or choose a photo or video.");
+    async loadMyProfile(){
+      const sb=this.client(),user=this.user();
+      const area=this.overlay?.querySelector("#mfMyProfile");
+      if(!sb||!user||!area)return;
+      try{
+        const {data:p,error}=await sb.from("profiles").select("*").eq("id",user.id).single();
+        if(error)throw error;
+        this.showProfile(p,true);
+      }catch(e){
+        console.error(e);
+        area.textContent="Could not load your profile: "+e.message;
       }
+    },
 
-      publishButton.disabled = true;
-      publishButton.textContent = "Publishing...";
+    showProfile(p,isOwn=false){
+      const area=this.overlay?.querySelector("#mfMyProfile");
+      if(!area)return;
+      const name=this.escape(p.full_name||"MarketFlow member");
+      const initial=this.escape((p.full_name||"M").charAt(0).toUpperCase());
+      area.innerHTML=`
+        <div class="mf-network-card">
+          ${p.cover_image_url?`<img class="mf-profile-cover" src="${this.escape(p.cover_image_url)}" alt="Cover image">`:`<div class="mf-profile-cover"></div>`}
+          <div style="padding-left:12px">
+            ${p.avatar_url?`<img class="mf-profile-avatar" src="${this.escape(p.avatar_url)}" alt="Profile photo">`:`<div class="mf-profile-placeholder">${initial}</div>`}
+            <div class="mf-profile-name">${name}</div>
+            <div>${this.escape(p.headline||"Add your professional headline")}</div>
+            ${p.location?`<div class="mf-network-muted">📍 ${this.escape(p.location)}</div>`:""}
+          </div>
+          ${isOwn?`<div class="mf-network-actions"><button class="mf-orange" id="mfEditProfile">Edit Profile</button></div>`:""}
+          <hr class="mf-network-divider">
+          <h3>About</h3>
+          <div class="mf-profile-preview">${this.escape(p.bio||"No biography added yet.")}</div>
+          <hr class="mf-network-divider">
+          <h3>Skills & Expertise</h3>
+          <div class="mf-profile-preview">${this.escape(p.skills||"Not added yet.")}</div>
+          <hr class="mf-network-divider">
+          <h3>Professional Experience</h3>
+          <div class="mf-profile-preview">${this.escape(p.experience||"Not added yet.")}</div>
+          ${p.company?`<p><b>Company:</b> ${this.escape(p.company)}</p>`:""}
+          ${p.website?`<p><b>Website:</b> <a href="${this.escape(p.website)}" target="_blank" rel="noopener noreferrer" style="color:#ff963d">${this.escape(p.website)}</a></p>`:""}
+        </div>`;
+      const edit=area.querySelector("#mfEditProfile");
+      if(edit)edit.onclick=()=>this.editProfile(p);
+    },
 
-      try {
-        let mediaUrl = null;
-        let mediaType = null;
+    editProfile(p){
+      const area=this.overlay?.querySelector("#mfMyProfile");
+      if(!area)return;
+      area.innerHTML=`
+        <div class="mf-network-card">
+          <h3>Edit your profile</h3>
+          <label class="mf-profile-label">Full name</label>
+          <input id="pfName" maxlength="100" value="${this.escape(p.full_name||"")}" placeholder="Your full name">
+          <label class="mf-profile-label">Professional headline</label>
+          <input id="pfHeadline" maxlength="160" value="${this.escape(p.headline||"")}" placeholder="e.g. Entrepreneur | Software Developer | Student">
+          <label class="mf-profile-label">Location</label>
+          <input id="pfLocation" maxlength="120" value="${this.escape(p.location||"")}" placeholder="City, Country">
+          <label class="mf-profile-label">About you</label>
+          <textarea id="pfBio" maxlength="2000" placeholder="Tell the community about yourself...">${this.escape(p.bio||"")}</textarea>
+          <label class="mf-profile-label">Skills and expertise</label>
+          <textarea id="pfSkills" maxlength="1500" placeholder="e.g. Marketing, Design, Sales, Engineering">${this.escape(p.skills||"")}</textarea>
+          <label class="mf-profile-label">Company or organisation</label>
+          <input id="pfCompany" maxlength="150" value="${this.escape(p.company||"")}" placeholder="Company name">
+          <label class="mf-profile-label">Professional experience</label>
+          <textarea id="pfExperience" maxlength="2000" placeholder="Describe your experience...">${this.escape(p.experience||"")}</textarea>
+          <label class="mf-profile-label">Website or portfolio</label>
+          <input id="pfWebsite" maxlength="300" value="${this.escape(p.website||"")}" placeholder="https://example.com">
+          <hr class="mf-network-divider">
+          <label class="mf-profile-label">Profile photo (maximum 5 MB)</label>
+          <input type="file" id="pfAvatar" accept="image/*" style="display:block;margin:8px 0">
+          <label class="mf-profile-label">Cover image (maximum 5 MB)</label>
+          <input type="file" id="pfCover" accept="image/*" style="display:block;margin:8px 0">
+          <div id="pfStatus" class="mf-network-muted"></div>
+          <div class="mf-network-actions">
+            <button class="mf-orange" id="pfSave">Save Profile</button>
+            <button class="mf-dark" id="pfCancel">Cancel</button>
+          </div>
+        </div>`;
+      area.querySelector("#pfCancel").onclick=()=>this.showProfile(p,true);
+      area.querySelector("#pfSave").onclick=()=>this.saveProfile(p);
+    },
 
-        if (file) {
-          const extension = file.name.split(".").pop() || "file";
-          const filePath = `${user.id}/posts/${Date.now()}.${extension}`;
+    async saveProfile(oldProfile){
+      const sb=this.client(),user=this.user();
+      const area=this.overlay?.querySelector("#mfMyProfile");
+      if(!sb||!user||!area)return;
+      const $=id=>area.querySelector("#"+id);
+      const button=$("pfSave"),status=$("pfStatus");
+      const website=$("pfWebsite").value.trim();
+      if(website&&!/^https?:\/\/.+/i.test(website)){
+        status.textContent="Please enter a website beginning with https:// or http://";
+        return;
+      }
+      button.disabled=true;
+      button.textContent="Saving...";
+      status.textContent="Saving your profile...";
+      try{
+        let avatar=oldProfile.avatar_url||null;
+        let cover=oldProfile.cover_image_url||null;
+        const avatarFile=$("pfAvatar").files[0];
+        const coverFile=$("pfCover").files[0];
+        if(avatarFile)avatar=await this.uploadProfileImage(avatarFile,"avatar");
+        if(coverFile)cover=await this.uploadProfileImage(coverFile,"cover");
 
-          const { error: uploadError } = await sb.storage
-            .from("marketflow-media")
-            .upload(filePath, file, { upsert: false });
+        const updates={
+          full_name:$("pfName").value.trim(),
+          headline:$("pfHeadline").value.trim(),
+          location:$("pfLocation").value.trim(),
+          bio:$("pfBio").value.trim(),
+          skills:$("pfSkills").value.trim(),
+          company:$("pfCompany").value.trim(),
+          experience:$("pfExperience").value.trim(),
+          website,
+          avatar_url:avatar,
+          cover_image_url:cover,
+          updated_at:new Date().toISOString()
+        };
+        if(!updates.full_name)throw new Error("Please enter your full name.");
+        const {error}=await sb.from("profiles").update(updates).eq("id",user.id);
+        if(error)throw error;
+        const {data:p,error:readError}=await sb.from("profiles").select("*").eq("id",user.id).single();
+        if(readError)throw readError;
+        alert("Your profile has been updated!");
+        this.showProfile(p,true);
+      }catch(e){
+        console.error("Profile save error:",e);
+        status.textContent="Could not save: "+e.message;
+        button.disabled=false;
+        button.textContent="Save Profile";
+      }
+    },
 
-          if (uploadError) throw uploadError;
+    async viewMemberProfile(id){
+      const sb=this.client();
+      if(!sb)return;
+      this.activeSection="My Profile";
+      await this.renderProfileShell();
+      const area=this.overlay?.querySelector("#mfMyProfile");
+      try{
+        const {data:p,error}=await sb.from("profiles").select("*").eq("id",id).single();
+        if(error)throw error;
+        this.showProfile(p,false);
+      }catch(e){
+        if(area)area.textContent="Could not load this profile: "+e.message;
+      }
+    },
 
-          const { data } = sb.storage
-            .from("marketflow-media")
-            .getPublicUrl(filePath);
+    async renderProfileShell(){
+      if(!this.overlay)return;
+      const content=this.overlay.querySelector("#mfNetworkContent");
+      content.innerHTML=`<div id="mfMyProfile" class="mf-network-status">Loading profile...</div>`;
+      this.overlay.querySelectorAll("[data-section]").forEach(b=>{
+        b.classList.toggle("active",b.dataset.section==="My Profile");
+      });
+    },
 
-          mediaUrl = data.publicUrl;
-          mediaType = file.type.startsWith("video/") ? "video" : "image";
+    async publish(){
+      const sb=this.client(),user=this.user();
+      if(!sb||!user)return alert("Please sign in first.");
+      const content=this.overlay.querySelector("#mfPostText").value.trim();
+      const file=this.selectedFile;
+      const button=this.overlay.querySelector("#mfPublish");
+      if(!content&&!file)return alert("Write something or choose a photo or video.");
+      button.disabled=true;button.textContent="Publishing...";
+      try{
+        let mediaUrl=null,mediaType=null;
+        if(file){
+          const ext=file.name.split(".").pop()||"file";
+          const path=`${user.id}/posts/${Date.now()}.${ext}`;
+          const {error}=await sb.storage.from("marketflow-media").upload(path,file,{upsert:false});
+          if(error)throw error;
+          mediaUrl=sb.storage.from("marketflow-media").getPublicUrl(path).data.publicUrl;
+          mediaType=file.type.startsWith("video/")?"video":"image";
         }
-
-        const { error } = await sb.from("posts").insert({
-          user_id: user.id,
-          content,
-          media_url: mediaUrl,
-          media_type: mediaType
-        });
-
-        if (error) throw error;
-
+        const {error}=await sb.from("posts").insert({user_id:user.id,content,media_url:mediaUrl,media_type:mediaType});
+        if(error)throw error;
         alert("Your post has been published!");
         await this.render();
-      } catch (error) {
-        console.error("MarketFlow publishing error:", error);
-        alert("Could not publish your post: " +
-          (error.message || "Please try again."));
-        publishButton.disabled = false;
-        publishButton.textContent = "Publish";
+      }catch(e){
+        console.error(e);
+        alert("Could not publish: "+e.message);
+        button.disabled=false;button.textContent="Publish";
       }
     },
 
-    getStoragePath(url) {
-      try {
-        const parsed = new URL(url);
-        const marker = "/storage/v1/object/public/marketflow-media/";
-        const index = parsed.pathname.indexOf(marker);
-        if (index === -1) return null;
-        return decodeURIComponent(
-          parsed.pathname.slice(index + marker.length)
-        );
-      } catch {
-        return null;
-      }
+    getStoragePath(url){
+      try{
+        const parsed=new URL(url);
+        const marker="/storage/v1/object/public/marketflow-media/";
+        const i=parsed.pathname.indexOf(marker);
+        return i<0?null:decodeURIComponent(parsed.pathname.slice(i+marker.length));
+      }catch{return null}
     },
 
-    async deletePost(post) {
-      const user = this.user();
-      const sb = this.client();
-
-      if (!user || !sb || post.user_id !== user.id) {
-        return alert("You can only delete your own posts.");
-      }
-
-      if (!confirm("Are you sure you want to delete this post?")) return;
-
-      try {
-        const { error } = await sb.from("posts")
-          .delete()
-          .eq("id", post.id)
-          .eq("user_id", user.id);
-
-        if (error) throw error;
-
-        if (post.media_url) {
-          const path = this.getStoragePath(post.media_url);
-          if (path) {
-            const { error: storageError } = await sb.storage
-              .from("marketflow-media").remove([path]);
-            if (storageError) {
-              console.warn("Post deleted, but media cleanup failed:",
-                storageError);
-            }
-          }
+    async deletePost(post){
+      const user=this.user(),sb=this.client();
+      if(!user||!sb||post.user_id!==user.id)return alert("You can only delete your own posts.");
+      if(!confirm("Are you sure you want to delete this post?"))return;
+      try{
+        const {error}=await sb.from("posts").delete().eq("id",post.id).eq("user_id",user.id);
+        if(error)throw error;
+        if(post.media_url){
+          const path=this.getStoragePath(post.media_url);
+          if(path)await sb.storage.from("marketflow-media").remove([path]);
         }
-
         alert("Your post has been deleted.");
         await this.loadFeed();
-      } catch (error) {
-        console.error("MarketFlow delete error:", error);
-        alert("Could not delete your post: " +
-          (error.message || "Please try again."));
-      }
+      }catch(e){alert("Could not delete your post: "+e.message)}
     },
 
-    async loadFeed() {
-      const sb = this.client();
-      const user = this.user();
-      const feed = this.overlay?.querySelector("#mfFeed");
-      if (!sb || !feed) return;
-
-      feed.textContent = "Loading posts...";
-
-      try {
-        const { data: posts, error } = await sb.from("posts")
-          .select("*")
-          .order("created_at", { ascending: false })
-          .limit(50);
-
-        if (error) throw error;
-
-        if (!posts || posts.length === 0) {
-          feed.innerHTML = `
-            <p class="mf-network-muted">
-              No posts yet. Be the first to share something!
-            </p>`;
+    async loadFeed(){
+      const sb=this.client(),user=this.user();
+      const feed=this.overlay?.querySelector("#mfFeed");
+      if(!sb||!feed)return;
+      feed.textContent="Loading posts...";
+      try{
+        const {data:posts,error}=await sb.from("posts").select("*").order("created_at",{ascending:false}).limit(50);
+        if(error)throw error;
+        if(!posts?.length){
+          feed.innerHTML='<p class="mf-network-muted">No posts yet. Be the first to share something!</p>';
           return;
         }
-
-        const ids = [...new Set(posts.map(post => post.user_id))];
-        const { data: profiles, error: profileError } = await sb
-          .from("profiles")
-          .select("id,full_name,headline,avatar_url")
-          .in("id", ids);
-
-        if (profileError) throw profileError;
-
-        const profileMap = {};
-        (profiles || []).forEach(profile => {
-          profileMap[profile.id] = profile;
-        });
-
-        feed.innerHTML = posts.map(post => {
-          const profile = profileMap[post.user_id] || {};
-          const name = this.escape(profile.full_name || "MarketFlow member");
-          const headline = this.escape(profile.headline || "");
-          const content = this.escape(post.content || "");
-          const date = new Date(post.created_at).toLocaleString();
-
-          let media = "";
-          if (post.media_url && post.media_type === "image") {
-            media = `<img class="mf-network-media"
-              src="${this.escape(post.media_url)}" alt="Post image">`;
-          } else if (post.media_url && post.media_type === "video") {
-            media = `<video class="mf-network-media"
-              src="${this.escape(post.media_url)}"
-              controls playsinline></video>`;
-          }
-
-          const deleteButton = user && post.user_id === user.id
-            ? `<div class="mf-network-post-actions">
-                <button class="mf-delete"
-                  data-delete-post="${this.escape(post.id)}">
-                  Delete post
-                </button>
-              </div>` : "";
-
-          return `
-            <article class="mf-network-card">
-              <div class="mf-network-post-head">${name}</div>
-              ${headline ? `<div class="mf-network-muted">${headline}</div>` : ""}
-              <div class="mf-network-muted">${this.escape(date)}</div>
-              ${content ? `<div class="mf-network-post">${content}</div>` : ""}
-              ${media}
-              ${deleteButton}
-            </article>`;
-        }).join("");
-
-        feed.querySelectorAll("[data-delete-post]").forEach(button => {
-          button.onclick = () => {
-            const post = posts.find(item =>
-              item.id === button.dataset.deletePost);
-            if (post) this.deletePost(post);
-          };
-        });
-      } catch (error) {
-        console.error("MarketFlow feed error:", error);
-        feed.textContent = "Unable to load posts: " +
-          (error.message || "Please try again.");
-      }
-    },
-
-    profileCard(profile, connection, currentUserId) {
-      const name = this.escape(profile.full_name || "MarketFlow member");
-      const headline = this.escape(profile.headline || "MarketFlow member");
-      const location = this.escape(profile.location || "");
-      const bio = this.escape(profile.bio || "");
-      const avatar = profile.avatar_url
-        ? `<img class="mf-network-avatar"
-            src="${this.escape(profile.avatar_url)}" alt="">`
-        : `<div class="mf-network-avatar-placeholder">
-            ${this.escape((profile.full_name || "M").charAt(0).toUpperCase())}
-          </div>`;
-
-      let action = "";
-
-      if (!connection) {
-        action = `<button class="mf-orange"
-          data-connect="${this.escape(profile.id)}">Connect</button>`;
-      } else if (connection.status === "accepted") {
-        action = `<button class="mf-dark" disabled>Connected ✓</button>`;
-      } else if (connection.status === "pending" &&
-                 connection.requester_id === currentUserId) {
-        action = `<button class="mf-dark" disabled>Request sent</button>`;
-      } else if (connection.status === "pending") {
-        action = `<button class="mf-dark" disabled>Respond to request below</button>`;
-      } else {
-        action = `<button class="mf-dark" disabled>Request declined</button>`;
-      }
-
-      return `
-        <div class="mf-network-card">
-          <div class="mf-network-profile">
-            ${avatar}
-            <div class="mf-network-profile-info">
-              <div class="mf-network-profile-name">${name}</div>
-              <div class="mf-network-muted">${headline}</div>
-              ${location ? `<div class="mf-network-muted">${location}</div>` : ""}
+        const ids=[...new Set(posts.map(p=>p.user_id))];
+        const {data:profiles,error:pe}=await sb.from("profiles").select("id,full_name,headline,avatar_url").in("id",ids);
+        if(pe)throw pe;
+        const map={};(profiles||[]).forEach(p=>map[p.id]=p);
+        feed.innerHTML=posts.map(post=>{
+          const p=map[post.user_id]||{};
+          const name=this.escape(p.full_name||"MarketFlow member");
+          const avatar=p.avatar_url?`<img class="mf-network-avatar" src="${this.escape(p.avatar_url)}" alt="">`:`<div class="mf-network-avatar-placeholder">${this.escape(name.charAt(0))}</div>`;
+          const media=post.media_type==="image"&&post.media_url?`<img class="mf-network-media" src="${this.escape(post.media_url)}" alt="Post image">`:post.media_type==="video"&&post.media_url?`<video class="mf-network-media" src="${this.escape(post.media_url)}" controls playsinline></video>`:"";
+          const del=user&&post.user_id===user.id?`<div class="mf-network-post-actions"><button class="mf-delete" data-delete-post="${this.escape(post.id)}">Delete post</button></div>`:"";
+          return `<article class="mf-network-card">
+            <div class="mf-network-profile">
+              ${avatar}
+              <div class="mf-network-profile-info">
+                <div class="mf-network-profile-name">${name}</div>
+                <div class="mf-network-muted">${this.escape(p.headline||"")}</div>
+                <div class="mf-network-muted">${this.escape(new Date(post.created_at).toLocaleString())}</div>
+              </div>
             </div>
-          </div>
-          ${bio ? `<div class="mf-network-profile-bio">${bio}</div>` : ""}
-          <div class="mf-network-actions">${action}</div>
-        </div>`;
-    },
-
-    async loadDiscover(searchTerm = "") {
-      const sb = this.client();
-      const user = this.user();
-      const results = this.overlay?.querySelector("#mfDiscoverResults");
-      if (!sb || !user || !results) return;
-
-      results.textContent = "Searching members...";
-
-      try {
-        let query = sb.from("profiles")
-          .select("id,full_name,headline,bio,location,avatar_url,created_at")
-          .neq("id", user.id)
-          .order("created_at", { ascending: false })
-          .limit(50);
-
-        const term = searchTerm.trim();
-        if (term) query = query.ilike("full_name", `%${term}%`);
-
-        const [{ data: profiles, error }, { data: connections, error: connectionError }] =
-          await Promise.all([
-            query,
-            sb.from("connections").select("*")
-              .or(`requester_id.eq.${user.id},receiver_id.eq.${user.id}`)
-          ]);
-
-        if (error) throw error;
-        if (connectionError) throw connectionError;
-
-        const connectionMap = {};
-        (connections || []).forEach(connection => {
-          const otherId = connection.requester_id === user.id
-            ? connection.receiver_id : connection.requester_id;
-          connectionMap[otherId] = connection;
+            ${post.content?`<div class="mf-network-post">${this.escape(post.content)}</div>`:""}
+            ${media}${del}
+          </article>`;
+        }).join("");
+        feed.querySelectorAll("[data-delete-post]").forEach(b=>{
+          b.onclick=()=>{const p=posts.find(x=>x.id===b.dataset.deletePost);if(p)this.deletePost(p)};
         });
-
-        if (!profiles || profiles.length === 0) {
-          results.innerHTML = `
-            <p class="mf-network-muted">
-              No members found. Try another name.
-            </p>`;
-          return;
-        }
-
-        results.innerHTML = profiles.map(profile =>
-          this.profileCard(profile, connectionMap[profile.id], user.id)
-        ).join("");
-
-        results.querySelectorAll("[data-connect]").forEach(button => {
-          button.onclick = () => this.sendConnection(button.dataset.connect);
-        });
-
-      } catch (error) {
-        console.error("MarketFlow Discover error:", error);
-        results.textContent = "Could not find members: " +
-          (error.message || "Please try again.");
+      }catch(e){
+        console.error(e);feed.textContent="Unable to load posts: "+e.message;
       }
     },
 
-    async sendConnection(receiverId) {
-      const sb = this.client();
-      const user = this.user();
-      if (!sb || !user) return;
+    profileCard(p,connection,currentUserId){
+      const name=this.escape(p.full_name||"MarketFlow member");
+      const headline=this.escape(p.headline||"MarketFlow member");
+      const avatar=p.avatar_url?`<img class="mf-network-avatar" src="${this.escape(p.avatar_url)}" alt="">`:`<div class="mf-network-avatar-placeholder">${this.escape((p.full_name||"M").charAt(0).toUpperCase())}</div>`;
+      let action="";
+      if(!connection)action=`<button class="mf-orange" data-connect="${this.escape(p.id)}">Connect</button>`;
+      else if(connection.status==="accepted")action=`<button class="mf-dark" disabled>Connected ✓</button>`;
+      else if(connection.status==="pending"&&connection.requester_id===currentUserId)action=`<button class="mf-dark" disabled>Request sent</button>`;
+      else if(connection.status==="pending")action=`<button class="mf-dark" disabled>Respond to request below</button>`;
+      else action=`<button class="mf-dark" disabled>Request declined</button>`;
+      return `<div class="mf-network-card">
+        <div class="mf-network-profile">${avatar}<div class="mf-network-profile-info">
+          <div class="mf-network-profile-name">${name}</div>
+          <div class="mf-network-muted">${headline}</div>
+          ${p.location?`<div class="mf-network-muted">${this.escape(p.location)}</div>`:""}
+        </div></div>
+        ${p.bio?`<div class="mf-network-profile-bio">${this.escape(p.bio)}</div>`:""}
+        <div class="mf-network-actions">
+          <button class="mf-dark" data-view-profile="${this.escape(p.id)}">View Profile</button>${action}
+        </div>
+      </div>`;
+    },
 
-      try {
-        const { error } = await sb.from("connections").insert({
-          requester_id: user.id,
-          receiver_id: receiverId,
-          status: "pending"
-        });
+    async loadDiscover(term=""){
+      const sb=this.client(),user=this.user();
+      const results=this.overlay?.querySelector("#mfDiscoverResults");
+      if(!sb||!user||!results)return;
+      results.textContent="Searching members...";
+      try{
+        let query=sb.from("profiles").select("id,full_name,headline,bio,location,avatar_url,created_at").neq("id",user.id).order("created_at",{ascending:false}).limit(50);
+        if(term.trim())query=query.ilike("full_name",`%${term.trim()}%`);
+        const [{data:profiles,error},{data:connections,error:ce}]=await Promise.all([
+          query,
+          sb.from("connections").select("*").or(`requester_id.eq.${user.id},receiver_id.eq.${user.id}`)
+        ]);
+        if(error)throw error;if(ce)throw ce;
+        const map={};
+        (connections||[]).forEach(c=>map[c.requester_id===user.id?c.receiver_id:c.requester_id]=c);
+        if(!profiles?.length){results.innerHTML='<p class="mf-network-muted">No members found. Try another name.</p>';return}
+        results.innerHTML=profiles.map(p=>this.profileCard(p,map[p.id],user.id)).join("");
+        this.attachProfileActions(results);
+      }catch(e){console.error(e);results.textContent="Could not find members: "+e.message}
+    },
 
-        if (error) throw error;
+    attachProfileActions(container){
+      container.querySelectorAll("[data-connect]").forEach(b=>b.onclick=()=>this.sendConnection(b.dataset.connect));
+      container.querySelectorAll("[data-view-profile]").forEach(b=>b.onclick=()=>this.viewMemberProfile(b.dataset.viewProfile));
+    },
 
+    async sendConnection(receiverId){
+      const sb=this.client(),user=this.user();if(!sb||!user)return;
+      try{
+        const {error}=await sb.from("connections").insert({requester_id:user.id,receiver_id:receiverId,status:"pending"});
+        if(error)throw error;
         alert("Connection request sent!");
-        await this.loadDiscover(
-          this.overlay.querySelector("#mfMemberSearch")?.value || ""
-        );
-      } catch (error) {
-        console.error("MarketFlow connection error:", error);
-        alert("Could not send the request: " +
-          (error.message || "Please try again."));
-      }
+        await this.loadDiscover(this.overlay.querySelector("#mfMemberSearch")?.value||"");
+      }catch(e){alert("Could not send request: "+e.message)}
     },
 
-    async loadIncomingRequests() {
-      const sb = this.client();
-      const user = this.user();
-      const container = this.overlay?.querySelector("#mfIncomingRequests");
-      if (!sb || !user || !container) return;
-
-      container.textContent = "Loading requests...";
-
-      try {
-        const { data: requests, error } = await sb.from("connections")
-          .select("*")
-          .eq("receiver_id", user.id)
-          .eq("status", "pending")
-          .order("created_at", { ascending: false });
-
-        if (error) throw error;
-
-        if (!requests || requests.length === 0) {
-          container.innerHTML = `
-            <p class="mf-network-muted">No pending connection requests.</p>`;
-          return;
-        }
-
-        const ids = requests.map(item => item.requester_id);
-        const { data: profiles, error: profileError } = await sb
-          .from("profiles")
-          .select("id,full_name,headline,location,avatar_url")
-          .in("id", ids);
-
-        if (profileError) throw profileError;
-
-        const profileMap = {};
-        (profiles || []).forEach(profile => profileMap[profile.id] = profile);
-
-        container.innerHTML = requests.map(request => {
-          const profile = profileMap[request.requester_id] || {};
-          const name = this.escape(profile.full_name || "MarketFlow member");
-          const headline = this.escape(profile.headline || "");
-          const avatar = profile.avatar_url
-            ? `<img class="mf-network-avatar"
-                src="${this.escape(profile.avatar_url)}" alt="">`
-            : `<div class="mf-network-avatar-placeholder">M</div>`;
-
-          return `
-            <div class="mf-network-card">
-              <div class="mf-network-profile">
-                ${avatar}
-                <div class="mf-network-profile-info">
-                  <div class="mf-network-profile-name">${name}</div>
-                  <div class="mf-network-muted">${headline}</div>
-                </div>
-              </div>
-              <div class="mf-network-actions">
-                <button class="mf-orange"
-                  data-accept="${this.escape(request.id)}">Accept</button>
-                <button class="mf-dark"
-                  data-reject="${this.escape(request.id)}">Reject</button>
-              </div>
-            </div>`;
+    async loadIncomingRequests(){
+      const sb=this.client(),user=this.user();
+      const box=this.overlay?.querySelector("#mfIncomingRequests");
+      if(!sb||!user||!box)return;
+      box.textContent="Loading requests...";
+      try{
+        const {data:requests,error}=await sb.from("connections").select("*").eq("receiver_id",user.id).eq("status","pending").order("created_at",{ascending:false});
+        if(error)throw error;
+        if(!requests?.length){box.innerHTML='<p class="mf-network-muted">No pending connection requests.</p>';return}
+        const ids=requests.map(r=>r.requester_id);
+        const {data:profiles,error:pe}=await sb.from("profiles").select("id,full_name,headline,avatar_url").in("id",ids);
+        if(pe)throw pe;
+        const map={};(profiles||[]).forEach(p=>map[p.id]=p);
+        box.innerHTML=requests.map(r=>{
+          const p=map[r.requester_id]||{};
+          return `<div class="mf-network-card">
+            <b>${this.escape(p.full_name||"MarketFlow member")}</b>
+            <div class="mf-network-muted">${this.escape(p.headline||"")}</div>
+            <div class="mf-network-actions">
+              <button class="mf-orange" data-accept="${this.escape(r.id)}">Accept</button>
+              <button class="mf-dark" data-reject="${this.escape(r.id)}">Reject</button>
+            </div></div>`;
         }).join("");
-
-        container.querySelectorAll("[data-accept]").forEach(button => {
-          button.onclick = () => this.respondConnection(button.dataset.accept, "accepted");
-        });
-        container.querySelectorAll("[data-reject]").forEach(button => {
-          button.onclick = () => this.respondConnection(button.dataset.reject, "rejected");
-        });
-
-      } catch (error) {
-        console.error("MarketFlow requests error:", error);
-        container.textContent = "Could not load requests: " +
-          (error.message || "Please try again.");
-      }
+        box.querySelectorAll("[data-accept]").forEach(b=>b.onclick=()=>this.respondConnection(b.dataset.accept,"accepted"));
+        box.querySelectorAll("[data-reject]").forEach(b=>b.onclick=()=>this.respondConnection(b.dataset.reject,"rejected"));
+      }catch(e){console.error(e);box.textContent="Could not load requests: "+e.message}
     },
 
-    async respondConnection(connectionId, status) {
-      const sb = this.client();
-      if (!sb) return;
-
-      try {
-        const { error } = await sb.from("connections")
-          .update({ status, updated_at: new Date().toISOString() })
-          .eq("id", connectionId)
-          .eq("status", "pending");
-
-        if (error) throw error;
-
-        alert(status === "accepted"
-          ? "Connection accepted!"
-          : "Connection request rejected.");
-
+    async respondConnection(id,status){
+      const sb=this.client();if(!sb)return;
+      try{
+        const {error}=await sb.from("connections").update({status,updated_at:new Date().toISOString()}).eq("id",id).eq("status","pending");
+        if(error)throw error;
+        alert(status==="accepted"?"Connection accepted!":"Connection request rejected.");
         await this.loadIncomingRequests();
-        await this.loadDiscover(
-          this.overlay.querySelector("#mfMemberSearch")?.value || ""
-        );
-      } catch (error) {
-        console.error("MarketFlow response error:", error);
-        alert("Could not update the request: " +
-          (error.message || "Please try again."));
-      }
+        await this.loadDiscover(this.overlay.querySelector("#mfMemberSearch")?.value||"");
+      }catch(e){alert("Could not update request: "+e.message)}
     },
 
-    async loadConnections() {
-      const sb = this.client();
-      const user = this.user();
-      const container = this.overlay?.querySelector("#mfConnectionsList");
-      if (!sb || !user || !container) return;
-
-      container.textContent = "Loading connections...";
-
-      try {
-        const { data: connections, error } = await sb.from("connections")
-          .select("*")
-          .eq("status", "accepted")
-          .or(`requester_id.eq.${user.id},receiver_id.eq.${user.id}`)
-          .order("updated_at", { ascending: false });
-
-        if (error) throw error;
-
-        if (!connections || connections.length === 0) {
-          container.innerHTML = `
-            <p class="mf-network-muted">
-              You haven't connected with anyone yet. Visit Discover to find people.
-            </p>`;
-          return;
-        }
-
-        const ids = connections.map(item =>
-          item.requester_id === user.id
-            ? item.receiver_id : item.requester_id
-        );
-
-        const { data: profiles, error: profileError } = await sb
-          .from("profiles")
-          .select("id,full_name,headline,bio,location,avatar_url")
-          .in("id", ids);
-
-        if (profileError) throw profileError;
-
-        const profileMap = {};
-        (profiles || []).forEach(profile => profileMap[profile.id] = profile);
-
-        container.innerHTML = ids.map(id => {
-          const profile = profileMap[id];
-          return profile
-            ? this.profileCard(profile, { status: "accepted" }, user.id)
-            : "";
-        }).join("");
-
-      } catch (error) {
-        console.error("MarketFlow connections error:", error);
-        container.textContent = "Could not load connections: " +
-          (error.message || "Please try again.");
-      }
+    async loadConnections(){
+      const sb=this.client(),user=this.user();
+      const box=this.overlay?.querySelector("#mfConnectionsList");
+      if(!sb||!user||!box)return;
+      box.textContent="Loading connections...";
+      try{
+        const {data:connections,error}=await sb.from("connections").select("*").eq("status","accepted").or(`requester_id.eq.${user.id},receiver_id.eq.${user.id}`).order("updated_at",{ascending:false});
+        if(error)throw error;
+        if(!connections?.length){box.innerHTML='<p class="mf-network-muted">You have no connections yet. Visit Discover to find people.</p>';return}
+        const ids=connections.map(c=>c.requester_id===user.id?c.receiver_id:c.requester_id);
+        const {data:profiles,error:pe}=await sb.from("profiles").select("id,full_name,headline,bio,location,avatar_url").in("id",ids);
+        if(pe)throw pe;
+        const map={};(profiles||[]).forEach(p=>map[p.id]=p);
+        box.innerHTML=ids.map(id=>map[id]?this.profileCard(map[id],{status:"accepted"},user.id):"").join("");
+        this.attachProfileActions(box);
+      }catch(e){console.error(e);box.textContent="Could not load connections: "+e.message}
     }
   };
 
-  window.MarketFlowNetwork = network;
+  window.MarketFlowNetwork=network;
 
-  function addLauncher() {
-    if (document.querySelector(".mf-network-launcher")) return;
-
-    const button = document.createElement("button");
-    button.className = "mf-network-launcher";
-    button.textContent = "MarketFlow Network";
-    button.onclick = () => network.open();
+  function addLauncher(){
+    if(document.querySelector(".mf-network-launcher"))return;
+    const button=document.createElement("button");
+    button.className="mf-network-launcher";
+    button.textContent="MarketFlow Network";
+    button.onclick=()=>network.open();
     document.body.appendChild(button);
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", addLauncher);
-  } else {
-    addLauncher();
-  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",addLauncher);
+  else addLauncher();
 })();
