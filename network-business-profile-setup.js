@@ -1,3 +1,4 @@
+
 (() => {
   "use strict";
 
@@ -8,6 +9,20 @@
 
   const style = document.createElement("style");
   style.textContent = `
+    .mf-business-create-action {
+      display:block;
+      width:100%;
+      max-width:420px;
+      margin:18px auto;
+      padding:15px 20px;
+      border:0;
+      border-radius:10px;
+      background:#ff7200;
+      color:#fff;
+      font-weight:800;
+      font-size:15px;
+      cursor:pointer;
+    }
     .mf-create-business {
       background:#121215;
       border:1px solid #303036;
@@ -15,6 +30,7 @@
       padding:20px;
       max-width:650px;
       margin:15px auto;
+      color:#fff;
     }
     .mf-create-business input,
     .mf-create-business textarea,
@@ -58,16 +74,14 @@
   `;
   document.head.appendChild(style);
 
-  function showBusinessForm(box) {
-    if (!box || box.querySelector("#mfCreateBusinessForm")) return;
-
-    box.innerHTML = `
+  function showForm(emptyBox) {
+    emptyBox.innerHTML = `
       <div class="mf-create-business">
         <h2>Create your business profile</h2>
         <p class="mf-setup-note">
-          Set up your business storefront. Your personal account will remain
-          unchanged. You can use this profile to display your products to
-          other MarketFlow users.
+          Create a separate public business identity while keeping your
+          personal MarketFlow account. Your products can then appear
+          in the public marketplace.
         </p>
 
         <form id="mfCreateBusinessForm">
@@ -107,58 +121,53 @@
 
           <label>Business description *</label>
           <textarea id="mfNewBusinessDescription" maxlength="3000"
-            placeholder="Tell people what your business does..." required></textarea>
+            placeholder="Describe what your business does..." required></textarea>
 
           <label>Business website (optional)</label>
           <input id="mfNewBusinessWebsite" type="url"
             placeholder="https://example.com">
 
           <p class="mf-setup-note">
-            Your business profile will be created as Public so customers
-            can discover your storefront and products. You can change its
-            visibility later.
+            Your business profile will start as Public. You can change
+            its visibility later in your settings.
           </p>
 
           <p id="mfBusinessSetupMessage" class="mf-setup-note"></p>
+
           <button type="submit" id="mfCreateBusinessButton">
-            Create Business Profile
+            Create Public Business Profile
           </button>
         </form>
       </div>
     `;
 
-    const form = box.querySelector("#mfCreateBusinessForm");
+    const form = emptyBox.querySelector("#mfCreateBusinessForm");
 
-    form.onsubmit = async event => {
+    form.addEventListener("submit", async event => {
       event.preventDefault();
 
-      const button = box.querySelector("#mfCreateBusinessButton");
-      const message = box.querySelector("#mfBusinessSetupMessage");
+      const button = emptyBox.querySelector("#mfCreateBusinessButton");
+      const message = emptyBox.querySelector("#mfBusinessSetupMessage");
+
       const sb = network.client();
       const user = network.user();
 
-      if (!user?.id) {
-        message.textContent = "Please sign in again before creating your business.";
+      if (!user || !user.id) {
+        message.textContent = "Please sign in again before continuing.";
         return;
       }
 
-      const name = box.querySelector("#mfNewBusinessName").value.trim();
-      const industry = box.querySelector("#mfNewBusinessIndustry").value.trim();
-      const businessType = box.querySelector("#mfNewBusinessType").value;
-      const employees = box.querySelector("#mfNewBusinessEmployees").value;
-      const location = box.querySelector("#mfNewBusinessLocation").value.trim();
-      const description = box.querySelector("#mfNewBusinessDescription").value.trim();
-      const website = box.querySelector("#mfNewBusinessWebsite").value.trim();
-
-      if (!name || !industry || !businessType || !employees ||
-          !location || !description) {
-        message.textContent = "Please complete all required fields.";
-        return;
-      }
+      const name = emptyBox.querySelector("#mfNewBusinessName").value.trim();
+      const industry = emptyBox.querySelector("#mfNewBusinessIndustry").value.trim();
+      const businessType = emptyBox.querySelector("#mfNewBusinessType").value;
+      const employees = emptyBox.querySelector("#mfNewBusinessEmployees").value;
+      const location = emptyBox.querySelector("#mfNewBusinessLocation").value.trim();
+      const description = emptyBox.querySelector("#mfNewBusinessDescription").value.trim();
+      const website = emptyBox.querySelector("#mfNewBusinessWebsite").value.trim();
 
       button.disabled = true;
-      button.textContent = "Creating your business...";
-      message.textContent = "Please wait while your business profile is created.";
+      button.textContent = "Creating...";
+      message.textContent = "Please wait...";
 
       let businessId = null;
 
@@ -197,44 +206,58 @@
 
         if (profileError) {
           await sb.from("businesses").delete().eq("id", businessId);
+          businessId = null;
           throw profileError;
         }
 
-        message.textContent = "Your business profile was created successfully!";
-        button.textContent = "Profile created";
+        message.textContent = "Your public business profile has been created!";
+        button.textContent = "Created successfully";
 
         await network.render();
 
       } catch (error) {
-        console.error("Business profile creation error:", error);
-        message.textContent = "Could not create business profile: " + error.message;
+        console.error("MarketFlow business setup:", error);
+        message.textContent = "Could not create profile: " + error.message;
         button.disabled = false;
-        button.textContent = "Create Business Profile";
+        button.textContent = "Create Public Business Profile";
       }
-    };
+    });
   }
 
   function checkMyStore() {
     if (network.activeSection !== "Businesses") return;
 
-    const box = network.overlay?.querySelector("#mfBizBody");
-    if (!box) return;
+    const content = network.overlay?.querySelector("#mfNetworkContent");
+    if (!content) return;
 
-    if (
-      box.textContent.includes("No business storefront found") &&
-      !box.querySelector("#mfCreateBusinessForm")
-    ) {
-      showBusinessForm(box);
-    }
+    const emptyBox = content.querySelector(".mf-biz-empty");
+    if (!emptyBox) return;
+
+    if (emptyBox.querySelector("#mfCreateBusinessForm")) return;
+    if (emptyBox.querySelector("#mfOpenBusinessForm")) return;
+
+    const button = document.createElement("button");
+    button.id = "mfOpenBusinessForm";
+    button.className = "mf-business-create-action";
+    button.textContent = "＋ Create Public Business Profile";
+
+    button.addEventListener("click", () => showForm(emptyBox));
+
+    emptyBox.appendChild(button);
   }
 
   const observer = new MutationObserver(checkMyStore);
-  observer.observe(document.body, {
-    childList: true,
-    subtree: true
-  });
 
-  checkMyStore();
+  function start() {
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true
+    });
+    checkMyStore();
+  }
 
-  console.info("MarketFlow business profile setup loaded.");
+  if (document.body) start();
+  else document.addEventListener("DOMContentLoaded", start);
+
+  console.info("MarketFlow business profile setup ready.");
 })();
