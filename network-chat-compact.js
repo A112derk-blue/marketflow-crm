@@ -354,13 +354,19 @@
   if (existingStyle) existingStyle.remove();
   document.head.appendChild(style);
 
-  function openMemberProfile(memberId) {
+  async function openMemberProfile(memberId) {
     if (!memberId) return;
 
-    if (typeof network.showProfile === "function") {
-      network.showProfile(memberId);
-    } else {
-      console.warn("MarketFlow profile-opening function was not found.");
+    try {
+      if (typeof network.viewMemberProfile === "function") {
+        await network.viewMemberProfile(memberId);
+      } else if (typeof network.showProfile === "function") {
+        await network.showProfile(memberId);
+      } else {
+        console.warn("MarketFlow profile-opening function was not found.");
+      }
+    } catch (error) {
+      console.error("Could not open member profile:", error);
     }
   }
 
