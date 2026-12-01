@@ -170,7 +170,7 @@
 
         const timeout = setTimeout(() => {
           if (recorder.state !== "inactive") recorder.stop();
-        }, (end - start) * 1500 + 5000);
+        }, Math.max(250, (end - start) * 1000));
 
         await recording;
         clearTimeout(timeout);
