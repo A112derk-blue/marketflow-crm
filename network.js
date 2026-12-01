@@ -86,75 +86,15 @@
     .mf-comment-compose input{flex:1!important;margin:0!important;min-width:0}
     .mf-comment-compose button{white-space:nowrap}
 
-    .mf-create-post-fab{
-      position:fixed!important;
-      right:22px!important;
-      bottom:24px!important;
-      z-index:10001!important;
-      width:60px!important;
-      height:60px!important;
-      min-width:60px!important;
-      padding:0!important;
-      border-radius:50%!important;
-      background:#ff7200!important;
-      color:#fff!important;
-      font-size:34px!important;
-      font-weight:400!important;
-      line-height:1!important;
-      display:flex!important;
-      align-items:center!important;
-      justify-content:center!important;
-      box-shadow:0 8px 28px #ff720077!important;
-    }
+    .mf-create-post-fab{position:fixed!important;right:22px!important;bottom:24px!important;z-index:10001!important;width:60px!important;height:60px!important;min-width:60px!important;padding:0!important;border-radius:50%!important;background:#ff7200!important;color:#fff!important;font-size:34px!important;font-weight:400!important;line-height:1!important;display:flex!important;align-items:center!important;justify-content:center!important;box-shadow:0 8px 28px #ff720077!important}
     .mf-create-post-fab:active{transform:scale(.95)}
-    .mf-create-post-modal{
-      display:none;
-      position:fixed;
-      inset:0;
-      z-index:10002;
-      background:#000c;
-      align-items:center;
-      justify-content:center;
-      padding:16px;
-      box-sizing:border-box;
-    }
+    .mf-create-post-modal{display:none;position:fixed;inset:0;z-index:10002;background:#000c;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
     .mf-create-post-modal.open{display:flex}
-    .mf-create-post-dialog{
-      width:100%;
-      max-width:520px;
-      max-height:85vh;
-      overflow-y:auto;
-      background:#121215;
-      border:1px solid #303036;
-      border-radius:17px;
-      padding:18px;
-      box-sizing:border-box;
-      box-shadow:0 18px 55px #0009;
-    }
-    .mf-create-post-modal-header{
-      display:flex;
-      justify-content:space-between;
-      align-items:center;
-      gap:12px;
-      margin-bottom:15px;
-      font-size:18px;
-      font-weight:800;
-    }
-    .mf-create-post-close{
-      background:#29292f!important;
-      color:white!important;
-      font-size:20px!important;
-      padding:8px 12px!important;
-    }
-    .mf-create-post-dialog .mf-network-card{
-      margin:0;
-      padding:0;
-      border:0;
-      background:transparent;
-    }
-    .mf-create-post-dialog textarea{
-      min-height:130px;
-    }
+    .mf-create-post-dialog{width:100%;max-width:520px;max-height:85vh;overflow-y:auto;background:#121215;border:1px solid #303036;border-radius:17px;padding:18px;box-sizing:border-box;box-shadow:0 18px 55px #0009}
+    .mf-create-post-modal-header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px;font-size:18px;font-weight:800}
+    .mf-create-post-close{background:#29292f!important;color:white!important;font-size:20px!important;padding:8px 12px!important}
+    .mf-create-post-dialog .mf-network-card{margin:0;padding:0;border:0;background:transparent}
+    .mf-create-post-dialog textarea{min-height:130px}
 
     .mf-network-launcher{position:fixed!important;right:22px!important;bottom:22px!important;left:auto!important;z-index:9998!important;display:flex!important;align-items:center!important;gap:10px!important;background:#ff7200!important;color:#fff!important;border:0!important;border-radius:999px!important;padding:15px 22px!important;font-size:14px!important;font-weight:850!important;box-shadow:0 10px 32px #ff720066!important;cursor:pointer!important}
     .mf-network-launcher-badge,.mf-tab-unread-badge{min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;align-items:center;justify-content:center;border-radius:20px;background:#fff;color:#e85e00;font-size:11px;font-weight:900}
@@ -170,6 +110,23 @@
     .mf-social-notification span{display:block;margin-top:3px}
     .mf-social-notification small{display:block;color:#a1a1aa;margin-top:7px;font-size:11px}
     .mf-notification-empty{padding:20px 8px;text-align:center;color:#a1a1aa;line-height:1.6}
+
+    .mf-opportunity-card{background:#121215;border:1px solid #303036;border-radius:14px;padding:16px;margin:13px 0}
+    .mf-opportunity-title{font-size:17px;font-weight:850;line-height:1.4;margin-bottom:8px}
+    .mf-opportunity-category{display:inline-block;color:#ff963d;background:#382719;padding:6px 9px;border-radius:20px;font-size:11px;font-weight:800;margin-bottom:9px}
+    .mf-opportunity-meta{display:flex;flex-wrap:wrap;gap:12px;color:#a1a1aa;font-size:12px;margin:9px 0}
+    .mf-opportunity-description{color:#ddd;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}
+    .mf-opportunity-status{font-size:11px;color:#ff963d;font-weight:800}
+    .mf-opportunity-modal{display:none;position:fixed;inset:0;z-index:10003;background:#000d;align-items:center;justify-content:center;padding:14px;box-sizing:border-box}
+    .mf-opportunity-modal.open{display:flex}
+    .mf-opportunity-dialog{width:100%;max-width:600px;max-height:88vh;overflow-y:auto;background:#121215;border:1px solid #303036;border-radius:16px;padding:18px;box-sizing:border-box}
+    .mf-opportunity-modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+    .mf-opportunity-modal-head h3{margin:0;font-size:18px}
+    .mf-opportunity-dialog label{display:block;color:#ff963d;font-size:13px;margin-top:12px}
+    .mf-opportunity-dialog textarea{min-height:110px}
+    .mf-opportunity-contact{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+    .mf-opportunity-contact a{display:inline-block;background:#29292f;color:#ff963d;padding:10px 13px;border-radius:9px;text-decoration:none;font-size:13px;font-weight:700}
+    .mf-opportunity-empty{text-align:center;padding:28px 12px;color:#a1a1aa;line-height:1.6}
     @media(max-width:600px){
       .mf-network{padding:12px;padding-bottom:100px}.mf-network-title{font-size:19px}
       .mf-profile-cover{height:140px}.mf-network-top-actions{gap:5px}
@@ -181,9 +138,20 @@
       .mf-post-share-buttons button{flex:1 1 42%;min-width:100px}
       .mf-create-post-fab{right:17px!important;bottom:18px!important;width:56px!important;height:56px!important;min-width:56px!important}
       .mf-create-post-dialog{padding:14px;max-height:88vh}
+      .mf-opportunity-dialog{padding:14px}
     }
   `;
   document.head.appendChild(style);
+
+  const opportunityCategories=[
+    "Jobs & Careers",
+    "Freelance & Services",
+    "Business Partnerships",
+    "Investment Opportunities",
+    "Startup Opportunities",
+    "Internships & Volunteering",
+    "Projects & Collaborations"
+  ];
 
   const network = {
     overlay:null,selectedFile:null,activeSection:"Home",
@@ -195,6 +163,9 @@
     notificationAuthSubscription:null,
     sharedProfileHandled:false,
     sharedPostHandled:false,
+    opportunityItems:[],
+    opportunityProfiles:{},
+    opportunityEditingId:null,
 
     escape(value){
       return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -358,11 +329,9 @@
         this.viewingProfileId=null;
         this.activeSection="Home";
         await this.render();
-
         const sb=this.client();
         const feed=this.overlay?.querySelector("#mfFeed");
         if(!sb||!feed)throw new Error("The post feed is unavailable.");
-
         feed.textContent="Opening shared post...";
         const {data:post,error}=await sb.from("posts").select("*").eq("id",postId).maybeSingle();
         if(error)throw error;
@@ -450,23 +419,14 @@
             ${!user?`<div class="mf-network-card">Please sign in to use MarketFlow Network.</div>`:
             this.activeSection==="Home"?`
               <div class="mf-network-card"><b>Your Home Feed</b><div class="mf-network-muted">Posts shared by the MarketFlow community</div><div id="mfFeed" class="mf-network-status">Loading posts...</div><button class="mf-dark" id="mfRefresh">Refresh feed</button></div>
-
               <div id="mfCreatePostModal" class="mf-create-post-modal" aria-hidden="true">
                 <div class="mf-create-post-dialog" role="dialog" aria-modal="true" aria-labelledby="mfCreatePostTitle">
-                  <div class="mf-create-post-modal-header">
-                    <span id="mfCreatePostTitle">Create a post</span>
-                    <button class="mf-create-post-close" id="mfCloseCreatePost" aria-label="Close">✕</button>
-                  </div>
+                  <div class="mf-create-post-modal-header"><span id="mfCreatePostTitle">Create a post</span><button class="mf-create-post-close" id="mfCloseCreatePost" aria-label="Close">✕</button></div>
                   <div class="mf-network-card">
                     <textarea id="mfPostText" placeholder="What would you like to share?"></textarea>
                     <div id="mfFileName" class="mf-network-muted">No photo or video selected</div>
-                    <div class="mf-network-actions">
-                      <button class="mf-dark" id="mfPhoto">📷 Photo</button>
-                      <button class="mf-dark" id="mfVideo">🎥 Video</button>
-                      <button class="mf-orange" id="mfPublish">Publish</button>
-                    </div>
-                    <input id="mfPhotoInput" type="file" accept="image/*">
-                    <input id="mfVideoInput" type="file" accept="video/*">
+                    <div class="mf-network-actions"><button class="mf-dark" id="mfPhoto">📷 Photo</button><button class="mf-dark" id="mfVideo">🎥 Video</button><button class="mf-orange" id="mfPublish">Publish</button></div>
+                    <input id="mfPhotoInput" type="file" accept="image/*"><input id="mfVideoInput" type="file" accept="video/*">
                   </div>
                 </div>
               </div>
@@ -478,13 +438,32 @@
             this.activeSection==="My Profile"?`<div id="mfMyProfile" class="mf-network-status">Loading profile...</div>`:
             this.activeSection==="Messages"?`<div class="mf-network-card"><div id="mfMessagesArea" class="mf-network-status">Loading messages...</div></div>`:
             this.activeSection==="Notifications"?`
-              <div class="mf-network-card">
-                <h3>Your Notifications</h3>
-                <p class="mf-network-muted">Likes, comments, reposts and connection activity.</p>
+              <div class="mf-network-card"><h3>Your Notifications</h3><p class="mf-network-muted">Likes, comments, reposts and connection activity.</p>
                 <div class="mf-network-actions"><button class="mf-dark" id="mfMarkAllNotifications">Mark all as read</button><button class="mf-dark" id="mfRefreshNotifications">Refresh</button></div>
                 <div id="mfNotificationsList" class="mf-network-status">Loading notifications...</div>
               </div>`:
             this.activeSection==="Bookmarks"?`<div class="mf-network-card"><h3>Your Bookmarks</h3><p class="mf-network-muted">Posts you've saved for later.</p><div id="mfBookmarksFeed" class="mf-network-status">Loading bookmarks...</div></div>`:
+            this.activeSection==="Opportunities"?`
+              <div class="mf-network-card">
+                <h3>Discover Opportunities</h3>
+                <p class="mf-network-muted">Find jobs, clients, partners, investments, internships and projects across MarketFlow.</p>
+                <button class="mf-orange" id="mfCreateOpportunity">＋ Post an Opportunity</button>
+                <hr class="mf-network-divider">
+                <label class="mf-profile-label">Search opportunities</label>
+                <input type="search" id="mfOpportunitySearch" placeholder="Search titles, descriptions or keywords...">
+                <label class="mf-profile-label">Category</label>
+                <select id="mfOpportunityCategory">
+                  <option value="">All categories</option>
+                  ${opportunityCategories.map(c=>`<option value="${this.escape(c)}">${this.escape(c)}</option>`).join("")}
+                </select>
+                <label class="mf-profile-label">Location</label>
+                <input type="search" id="mfOpportunityLocation" placeholder="Enter a city, country or Remote">
+                <div class="mf-network-actions"><button class="mf-dark" id="mfClearOpportunityFilters">Clear filters</button><button class="mf-dark" id="mfRefreshOpportunities">Refresh</button></div>
+              </div>
+              <div id="mfOpportunityResults" class="mf-network-status">Loading opportunities...</div>
+              <div id="mfOpportunityModal" class="mf-opportunity-modal" aria-hidden="true">
+                <div class="mf-opportunity-dialog" role="dialog" aria-modal="true"><div id="mfOpportunityModalContent"></div></div>
+              </div>`:
             `<div class="mf-network-card"><h3>${this.escape(this.activeSection)}</h3><p class="mf-network-muted">This section is being developed. Use the Back button to return.</p><button class="mf-orange" id="mfBackHome">Back to Home</button></div>`}
           </div>
         </div>`;
@@ -501,21 +480,11 @@
         video.onchange=()=>{photo.value="";updateFile(video.files[0]);};
         this.overlay.querySelector("#mfPublish").onclick=()=>this.publish();
         this.overlay.querySelector("#mfRefresh").onclick=()=>this.loadFeed();
-
         this.overlay.querySelector("#mfCreatePostFab").onclick=()=>this.openCreatePost();
         this.overlay.querySelector("#mfCloseCreatePost").onclick=()=>this.closeCreatePost();
-
         const createModal=this.overlay.querySelector("#mfCreatePostModal");
-        createModal.onclick=event=>{
-          if(event.target===createModal)this.closeCreatePost();
-        };
-        createModal.addEventListener("keydown",event=>{
-          if(event.key==="Escape"){
-            event.preventDefault();
-            this.closeCreatePost();
-          }
-        });
-
+        createModal.onclick=event=>{if(event.target===createModal)this.closeCreatePost();};
+        createModal.addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();this.closeCreatePost();}});
         await this.loadFeed();
       }
       if(this.activeSection==="Discover"){
@@ -532,10 +501,298 @@
         await this.loadSocialNotifications();
       }
       if(this.activeSection==="Bookmarks")await this.loadBookmarks();
+      if(this.activeSection==="Opportunities"){
+        const search=this.overlay.querySelector("#mfOpportunitySearch");
+        const category=this.overlay.querySelector("#mfOpportunityCategory");
+        const location=this.overlay.querySelector("#mfOpportunityLocation");
+        const filter=()=>this.renderOpportunities();
+        search.oninput=filter;category.onchange=filter;location.oninput=filter;
+        this.overlay.querySelector("#mfCreateOpportunity").onclick=()=>this.openOpportunityForm();
+        this.overlay.querySelector("#mfRefreshOpportunities").onclick=()=>this.loadOpportunities();
+        this.overlay.querySelector("#mfClearOpportunityFilters").onclick=()=>{
+          search.value="";category.value="";location.value="";this.renderOpportunities();
+        };
+        const modal=this.overlay.querySelector("#mfOpportunityModal");
+        modal.onclick=event=>{if(event.target===modal)this.closeOpportunityModal();};
+        await this.loadOpportunities();
+      }
       const backHome=this.overlay.querySelector("#mfBackHome");
       if(backHome)backHome.onclick=()=>this.navigate("Home");
       await this.updateUnreadMessageCount();
       await this.updateSocialNotificationCount();
+    },
+
+    async loadOpportunities(){
+      const sb=this.client(),box=this.overlay?.querySelector("#mfOpportunityResults");
+      if(!sb||!box)return;
+      box.textContent="Loading opportunities...";
+      try{
+        const {data:items,error}=await sb.from("opportunities").select("*").order("created_at",{ascending:false});
+        if(error)throw error;
+        this.opportunityItems=items||[];
+        const ids=[...new Set(this.opportunityItems.map(x=>x.user_id).filter(Boolean))];
+        this.opportunityProfiles={};
+        if(ids.length){
+          const {data:profiles,error:profileError}=await sb.from("profiles")
+            .select("id,full_name,headline,avatar_url").in("id",ids);
+          if(profileError)throw profileError;
+          (profiles||[]).forEach(p=>this.opportunityProfiles[p.id]=p);
+        }
+        this.renderOpportunities();
+      }catch(error){
+        console.error("Could not load opportunities:",error);
+        box.textContent="Could not load opportunities: "+error.message;
+      }
+    },
+    renderOpportunities(){
+      const box=this.overlay?.querySelector("#mfOpportunityResults");
+      if(!box)return;
+      const search=(this.overlay.querySelector("#mfOpportunitySearch")?.value||"").trim().toLowerCase();
+      const category=this.overlay.querySelector("#mfOpportunityCategory")?.value||"";
+      const location=(this.overlay.querySelector("#mfOpportunityLocation")?.value||"").trim().toLowerCase();
+      const items=this.opportunityItems.filter(item=>{
+        const text=[item.title,item.description,item.requirements,item.location].join(" ").toLowerCase();
+        if(search&&!text.includes(search))return false;
+        if(category&&item.category!==category)return false;
+        if(location&&!(item.location||"").toLowerCase().includes(location))return false;
+        return true;
+      });
+      if(!items.length){
+        box.innerHTML='<div class="mf-opportunity-empty">No opportunities match these filters yet.<br>Try another search or publish an opportunity of your own.</div>';
+        return;
+      }
+      const user=this.user();
+      box.innerHTML=items.map(item=>{
+        const profile=this.opportunityProfiles[item.user_id]||{};
+        const own=user?.id===item.user_id;
+        const expired=item.expires_at&&new Date(item.expires_at)<=new Date();
+        const status=item.status==="closed"?"Closed":expired?"Expired":"Active";
+        return `<article class="mf-opportunity-card">
+          <div class="mf-opportunity-category">${this.escape(item.category)}</div>
+          <div class="mf-opportunity-title">${this.escape(item.title)}</div>
+          <div class="mf-opportunity-meta">
+            <span>📍 ${this.escape(item.location||"Location not specified")}</span>
+            <span>👤 ${this.escape(profile.full_name||"MarketFlow member")}</span>
+          </div>
+          <div class="mf-opportunity-description">${this.escape((item.description||"").slice(0,230))}${(item.description||"").length>230?"…":""}</div>
+          <div class="mf-opportunity-meta">
+            <span>Posted ${this.escape(new Date(item.created_at).toLocaleDateString())}</span>
+            <span class="mf-opportunity-status">${status}</span>
+          </div>
+          <div class="mf-network-actions">
+            <button class="mf-orange" data-opportunity-view="${this.escape(item.id)}">View Details</button>
+            ${own?`<button class="mf-dark" data-opportunity-edit="${this.escape(item.id)}">Edit</button>
+              <button class="mf-dark" data-opportunity-toggle="${this.escape(item.id)}">${item.status==="closed"?"Reopen":"Close"}</button>
+              <button class="mf-delete" data-opportunity-delete="${this.escape(item.id)}">Delete</button>`:
+              `<button class="mf-dark" data-opportunity-report="${this.escape(item.id)}">Report</button>`}
+          </div>
+        </article>`;
+      }).join("");
+      box.querySelectorAll("[data-opportunity-view]").forEach(b=>b.onclick=()=>this.openOpportunityDetails(b.dataset.opportunityView));
+      box.querySelectorAll("[data-opportunity-edit]").forEach(b=>b.onclick=()=>this.openOpportunityForm(b.dataset.opportunityEdit));
+      box.querySelectorAll("[data-opportunity-toggle]").forEach(b=>b.onclick=()=>this.toggleOpportunityStatus(b.dataset.opportunityToggle));
+      box.querySelectorAll("[data-opportunity-delete]").forEach(b=>b.onclick=()=>this.deleteOpportunity(b.dataset.opportunityDelete));
+      box.querySelectorAll("[data-opportunity-report]").forEach(b=>b.onclick=()=>this.reportOpportunity(b.dataset.opportunityReport));
+    },
+    openOpportunityModal(content){
+      const modal=this.overlay?.querySelector("#mfOpportunityModal");
+      const area=this.overlay?.querySelector("#mfOpportunityModalContent");
+      if(!modal||!area)return;
+      area.innerHTML=content;
+      modal.classList.add("open");
+      modal.setAttribute("aria-hidden","false");
+    },
+    closeOpportunityModal(){
+      const modal=this.overlay?.querySelector("#mfOpportunityModal");
+      if(!modal)return;
+      modal.classList.remove("open");
+      modal.setAttribute("aria-hidden","true");
+      const area=this.overlay?.querySelector("#mfOpportunityModalContent");
+      if(area)area.innerHTML="";
+      this.opportunityEditingId=null;
+    },
+    openOpportunityForm(id=null){
+      const user=this.user();
+      if(!user)return alert("Please sign in to publish an opportunity.");
+      const item=id?this.opportunityItems.find(x=>x.id===id):null;
+      if(id&&!item)return;
+      if(item&&item.user_id!==user.id)return alert("You can only edit your own opportunities.");
+      this.opportunityEditingId=id;
+      const dateValue=item?.expires_at?new Date(item.expires_at).toISOString().slice(0,10):"";
+      this.openOpportunityModal(`
+        <div class="mf-opportunity-modal-head">
+          <h3>${item?"Edit opportunity":"Post an opportunity"}</h3>
+          <button class="mf-dark" id="mfOpportunityClose">✕</button>
+        </div>
+        <p class="mf-network-muted">Share a genuine opportunity with the MarketFlow community. Be clear and provide accurate information.</p>
+        <form id="mfOpportunityForm">
+          <label>Opportunity title *</label>
+          <input id="mfOppTitle" maxlength="150" minlength="5" required value="${this.escape(item?.title||"")}" placeholder="e.g. Business Development Executive">
+          <label>Category *</label>
+          <select id="mfOppCategory" required>
+            ${opportunityCategories.map(c=>`<option value="${this.escape(c)}" ${item?.category===c?"selected":""}>${this.escape(c)}</option>`).join("")}
+          </select>
+          <label>Description *</label>
+          <textarea id="mfOppDescription" maxlength="10000" minlength="10" required placeholder="Explain the opportunity, what it involves and who should apply...">${this.escape(item?.description||"")}</textarea>
+          <label>Location</label>
+          <input id="mfOppLocation" maxlength="200" value="${this.escape(item?.location||"")}" placeholder="City, Country or Remote">
+          <label>Requirements or qualifications</label>
+          <textarea id="mfOppRequirements" maxlength="5000" placeholder="List relevant requirements...">${this.escape(item?.requirements||"")}</textarea>
+          <label>Application or opportunity link</label>
+          <input id="mfOppUrl" type="url" maxlength="1000" value="${this.escape(item?.application_url||"")}" placeholder="https://example.com/apply">
+          <label>Contact email</label>
+          <input id="mfOppEmail" type="email" maxlength="254" value="${this.escape(item?.contact_email||"")}" placeholder="contact@example.com">
+          <label>Contact phone</label>
+          <input id="mfOppPhone" type="tel" maxlength="40" value="${this.escape(item?.contact_phone||"")}" placeholder="+234...">
+          <label>Expiry date (optional)</label>
+          <input id="mfOppExpiry" type="date" value="${this.escape(dateValue)}" min="${new Date().toISOString().slice(0,10)}">
+          <div id="mfOppFormStatus" class="mf-network-muted"></div>
+          <div class="mf-network-actions">
+            <button class="mf-orange" type="submit" id="mfOppSave">${item?"Save Changes":"Publish Opportunity"}</button>
+            <button class="mf-dark" type="button" id="mfOpportunityCancel">Cancel</button>
+          </div>
+        </form>`);
+      this.overlay.querySelector("#mfOpportunityClose").onclick=()=>this.closeOpportunityModal();
+      this.overlay.querySelector("#mfOpportunityCancel").onclick=()=>this.closeOpportunityModal();
+      this.overlay.querySelector("#mfOpportunityForm").onsubmit=event=>{
+        event.preventDefault();
+        this.saveOpportunity();
+      };
+    },
+    async saveOpportunity(){
+      const sb=this.client(),user=this.user(),area=this.overlay?.querySelector("#mfOpportunityModalContent");
+      if(!sb||!user||!area)return;
+      const $=id=>area.querySelector("#"+id);
+      const button=$("mfOppSave"),status=$("mfOppFormStatus");
+      const title=$("mfOppTitle").value.trim();
+      const description=$("mfOppDescription").value.trim();
+      const category=$("mfOppCategory").value;
+      const url=$("mfOppUrl").value.trim();
+      const email=$("mfOppEmail").value.trim();
+      const phone=$("mfOppPhone").value.trim();
+      const expiry=$("mfOppExpiry").value;
+      if(title.length<5||title.length>150){status.textContent="The title must be between 5 and 150 characters.";return;}
+      if(description.length<10||description.length>10000){status.textContent="The description must be between 10 and 10,000 characters.";return;}
+      if(!opportunityCategories.includes(category)){status.textContent="Choose a valid category.";return;}
+      if(url&&!/^https?:\/\/.+/i.test(url)){status.textContent="The application link must begin with http:// or https://";return;}
+      if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){status.textContent="Enter a valid contact email.";return;}
+      let expiresAt=null;
+      if(expiry){
+        const d=new Date(expiry+"T23:59:59");
+        if(Number.isNaN(d.getTime())||d<=new Date()){status.textContent="Choose an expiry date in the future.";return;}
+        expiresAt=d.toISOString();
+      }
+      const values={
+        title,category,description,
+        location:$("mfOppLocation").value.trim()||null,
+        requirements:$("mfOppRequirements").value.trim()||null,
+        application_url:url||null,
+        contact_email:email||null,
+        contact_phone:phone||null,
+        expires_at:expiresAt,
+        updated_at:new Date().toISOString()
+      };
+      button.disabled=true;button.textContent="Saving...";
+      status.textContent="Saving your opportunity...";
+      try{
+        let result;
+        if(this.opportunityEditingId){
+          result=await sb.from("opportunities").update(values)
+            .eq("id",this.opportunityEditingId).eq("user_id",user.id);
+        }else{
+          result=await sb.from("opportunities").insert({...values,user_id:user.id,status:"active"});
+        }
+        if(result.error)throw result.error;
+        this.closeOpportunityModal();
+        await this.loadOpportunities();
+      }catch(error){
+        console.error("Could not save opportunity:",error);
+        status.textContent="Could not save: "+error.message;
+        button.disabled=false;button.textContent=this.opportunityEditingId?"Save Changes":"Publish Opportunity";
+      }
+    },
+    async openOpportunityDetails(id){
+      const item=this.opportunityItems.find(x=>x.id===id);
+      if(!item)return;
+      const profile=this.opportunityProfiles[item.user_id]||{};
+      const user=this.user();
+      const own=user?.id===item.user_id;
+      const expired=item.expires_at&&new Date(item.expires_at)<=new Date();
+      const closed=item.status==="closed"||expired;
+      const links=[];
+      if(item.application_url)links.push(`<a href="${this.escape(item.application_url)}" target="_blank" rel="noopener noreferrer">Open Application Link ↗</a>`);
+      if(item.contact_email)links.push(`<a href="mailto:${this.escape(item.contact_email)}">Email Publisher</a>`);
+      if(item.contact_phone)links.push(`<a href="tel:${this.escape(item.contact_phone)}">Call Publisher</a>`);
+      this.openOpportunityModal(`
+        <div class="mf-opportunity-modal-head"><h3>Opportunity Details</h3><button class="mf-dark" id="mfOpportunityClose">✕</button></div>
+        <div class="mf-opportunity-category">${this.escape(item.category)}</div>
+        <div class="mf-opportunity-title">${this.escape(item.title)}</div>
+        <div class="mf-opportunity-meta">
+          <span>📍 ${this.escape(item.location||"Location not specified")}</span>
+          <span>Posted ${this.escape(new Date(item.created_at).toLocaleDateString())}</span>
+        </div>
+        <p class="mf-network-muted">Posted by ${this.escape(profile.full_name||"MarketFlow member")}${profile.headline?" · "+this.escape(profile.headline):""}</p>
+        <div class="mf-opportunity-description">${this.escape(item.description)}</div>
+        ${item.requirements?`<hr class="mf-network-divider"><h4>Requirements</h4><div class="mf-opportunity-description">${this.escape(item.requirements)}</div>`:""}
+        <div class="mf-opportunity-meta"><span class="mf-opportunity-status">${closed?(item.status==="closed"?"This opportunity is closed.":"This opportunity has expired."):"This opportunity is active."}</span></div>
+        <div class="mf-opportunity-contact">${links.join("")}</div>
+        <div class="mf-network-actions">
+          ${!own&&!closed?`<button class="mf-orange" id="mfOpportunityMessage">Message Publisher</button>`:""}
+          ${own?`<button class="mf-orange" id="mfOpportunityEdit">Edit Opportunity</button>`:""}
+          ${!own?`<button class="mf-dark" id="mfOpportunityReport">Report</button>`:""}
+        </div>`);
+      this.overlay.querySelector("#mfOpportunityClose").onclick=()=>this.closeOpportunityModal();
+      const message=this.overlay.querySelector("#mfOpportunityMessage");
+      if(message)message.onclick=()=>{this.closeOpportunityModal();this.openConversation(item.user_id);};
+      const edit=this.overlay.querySelector("#mfOpportunityEdit");
+      if(edit)edit.onclick=()=>this.openOpportunityForm(item.id);
+      const report=this.overlay.querySelector("#mfOpportunityReport");
+      if(report)report.onclick=()=>this.reportOpportunity(item.id);
+    },
+    async toggleOpportunityStatus(id){
+      const sb=this.client(),user=this.user();
+      const item=this.opportunityItems.find(x=>x.id===id);
+      if(!sb||!user||!item||item.user_id!==user.id)return;
+      const next=item.status==="closed"?"active":"closed";
+      if(next==="closed"&&!confirm("Close this opportunity? Other members will no longer see it as active."))return;
+      try{
+        const {error}=await sb.from("opportunities").update({status:next,updated_at:new Date().toISOString()})
+          .eq("id",id).eq("user_id",user.id);
+        if(error)throw error;
+        await this.loadOpportunities();
+      }catch(error){alert("Could not update opportunity: "+error.message);}
+    },
+    async deleteOpportunity(id){
+      const sb=this.client(),user=this.user();
+      const item=this.opportunityItems.find(x=>x.id===id);
+      if(!sb||!user||!item||item.user_id!==user.id)return;
+      if(!confirm("Permanently delete this opportunity? This cannot be undone."))return;
+      try{
+        const {error}=await sb.from("opportunities").delete().eq("id",id).eq("user_id",user.id);
+        if(error)throw error;
+        await this.loadOpportunities();
+      }catch(error){alert("Could not delete opportunity: "+error.message);}
+    },
+    async reportOpportunity(id){
+      const sb=this.client(),user=this.user();
+      if(!sb||!user)return alert("Please sign in to report an opportunity.");
+      const reason=prompt("Why are you reporting this opportunity? Please explain briefly.");
+      if(reason===null)return;
+      if(!reason.trim())return alert("Please provide a reason for the report.");
+      try{
+        const {error}=await sb.from("support_requests").insert({
+          user_id:user.id,
+          request_type:"content_report",
+          subject:"Opportunity report",
+          message:"Reason: "+reason.trim(),
+          reported_content_id:id
+        });
+        if(error)throw error;
+        alert("Thank you. Your report has been submitted for review.");
+      }catch(error){
+        console.error("Opportunity report failed:",error);
+        alert("Could not submit report: "+error.message);
+      }
     },
 
     async uploadProfileImage(file,kind){
@@ -567,17 +824,8 @@
         <div class="mf-profile-name">${name}</div><div>${this.escape(p.headline||"Add your professional headline")}</div>
         ${p.location?`<div class="mf-network-muted">📍 ${this.escape(p.location)}</div>`:""}</div>
         ${isOwn?`<div class="mf-network-actions"><button class="mf-orange" id="mfEditProfile">Edit Profile</button></div>`:`<div class="mf-network-actions"><button class="mf-orange" id="mfProfileMessage">Send Message</button></div>`}
-        <div class="mf-profile-share">
-          <div class="mf-profile-share-title">Share this profile</div>
-          <div class="mf-network-muted">Help people discover this MarketFlow member.</div>
-          <div class="mf-profile-share-buttons">
-            <button class="mf-share-copy" id="mfCopyProfileLink">Copy Profile Link</button>
-            <button data-share-platform="whatsapp">WhatsApp</button>
-            <button data-share-platform="facebook">Facebook</button>
-            <button data-share-platform="x">X</button>
-            <button data-share-platform="telegram">Telegram</button>
-            <button data-share-platform="native">More Options</button>
-          </div>
+        <div class="mf-profile-share"><div class="mf-profile-share-title">Share this profile</div><div class="mf-network-muted">Help people discover this MarketFlow member.</div>
+          <div class="mf-profile-share-buttons"><button class="mf-share-copy" id="mfCopyProfileLink">Copy Profile Link</button><button data-share-platform="whatsapp">WhatsApp</button><button data-share-platform="facebook">Facebook</button><button data-share-platform="x">X</button><button data-share-platform="telegram">Telegram</button><button data-share-platform="native">More Options</button></div>
           <div id="mfProfileShareStatus" class="mf-profile-share-status"></div>
         </div>
         <hr class="mf-network-divider"><h3>About</h3><div class="mf-profile-preview">${this.escape(p.bio||"No biography added yet.")}</div>
@@ -585,20 +833,13 @@
         <hr class="mf-network-divider"><h3>Professional Experience</h3><div class="mf-profile-preview">${this.escape(p.experience||"Not added yet.")}</div>
         ${p.company?`<p><b>Company:</b> ${this.escape(p.company)}</p>`:""}
         ${p.website?`<p><b>Website:</b> <a href="${this.escape(p.website)}" target="_blank" rel="noopener noreferrer" style="color:#ff963d">${this.escape(p.website)}</a></p>`:""}</div>
-        <div class="mf-network-card">
-          <h3>Activity</h3>
-          <div class="mf-profile-activity-tabs">
-            <button class="active" data-profile-activity="posts">Posts</button>
-            <button data-profile-activity="reposts">Reposts</button>
-          </div>
+        <div class="mf-network-card"><h3>Activity</h3><div class="mf-profile-activity-tabs"><button class="active" data-profile-activity="posts">Posts</button><button data-profile-activity="reposts">Reposts</button></div>
           <div id="mfProfileActivity" class="mf-profile-activity-feed mf-network-status">Loading activity...</div>
         </div>`;
       const edit=area.querySelector("#mfEditProfile");if(edit)edit.onclick=()=>this.editProfile(p);
       const message=area.querySelector("#mfProfileMessage");if(message)message.onclick=()=>this.openConversation(p.id);
       const copy=area.querySelector("#mfCopyProfileLink");if(copy)copy.onclick=()=>this.copyProfileLink(p.id);
-      area.querySelectorAll("[data-share-platform]").forEach(button=>{
-        button.onclick=()=>this.shareProfile(button.dataset.sharePlatform,p);
-      });
+      area.querySelectorAll("[data-share-platform]").forEach(button=>button.onclick=()=>this.shareProfile(button.dataset.sharePlatform,p));
       area.querySelectorAll("[data-profile-activity]").forEach(button=>{
         button.onclick=async()=>{
           this.profileActivityType=button.dataset.profileActivity;
@@ -622,21 +863,14 @@
         }
         const {data:reposts,error}=await sb.from("post_reposts").select("post_id,created_at").eq("user_id",profileId).order("created_at",{ascending:false}).limit(50);
         if(error)throw error;
-        if(!reposts?.length){
-          feed.innerHTML='<p class="mf-network-muted">No reposts yet.</p>';
-          return;
-        }
+        if(!reposts?.length){feed.innerHTML='<p class="mf-network-muted">No reposts yet.</p>';return;}
         const ids=reposts.map(item=>item.post_id);
         const {data:posts,error:postError}=await sb.from("posts").select("*").in("id",ids);
         if(postError)throw postError;
-        const postMap={};
-        (posts||[]).forEach(post=>postMap[post.id]=post);
+        const postMap={};(posts||[]).forEach(post=>postMap[post.id]=post);
         const orderedPosts=ids.map(id=>postMap[id]).filter(Boolean);
         await this.renderPostCollection(orderedPosts,feed);
-      }catch(e){
-        console.error(e);
-        feed.textContent="Could not load "+(type==="posts"?"posts":"reposts")+": "+e.message;
-      }
+      }catch(e){console.error(e);feed.textContent="Could not load "+(type==="posts"?"posts":"reposts")+": "+e.message;}
     },
     editProfile(p){
       const area=this.overlay?.querySelector("#mfMyProfile");if(!area)return;
@@ -798,6 +1032,7 @@
         await this.renderPostCollection(posts||[],feed);
       }catch(e){console.error(e);feed.textContent="Unable to load posts: "+e.message;}
     },
+
     async loadBookmarks(){
       const sb=this.client(),user=this.user(),feed=this.overlay?.querySelector("#mfBookmarksFeed");if(!sb||!user||!feed)return;
       feed.textContent="Loading bookmarks...";
@@ -886,36 +1121,17 @@
       const avatar=p.avatar_url
         ?`<img class="mf-network-avatar" src="${this.escape(p.avatar_url)}" alt="">`
         :`<div class="mf-network-avatar-placeholder">${this.escape((p.full_name||"M").charAt(0).toUpperCase())}</div>`;
-
       let action="";
-      if(!connection){
-        action=`<button class="mf-orange" data-connect="${this.escape(p.id)}">Connect</button>`;
-      }else if(connection.status==="accepted"){
-        action=`<button class="mf-dark" disabled>Connected ✓</button>`;
-      }else if(connection.status==="pending"&&connection.requester_id===currentUserId){
-        action=`<button class="mf-dark" data-cancel-connect="${this.escape(p.id)}">Requested</button>`;
-      }else if(connection.status==="pending"){
-        action=`<button class="mf-dark" disabled>Respond to request below</button>`;
-      }else{
-        action=`<button class="mf-dark" disabled>Request declined</button>`;
-      }
-
-      return `<div class="mf-network-card">
-        <div class="mf-network-profile">
-          ${avatar}
-          <div class="mf-network-profile-info">
-            <div class="mf-network-profile-name">${name}</div>
-            <div class="mf-network-muted">${headline}</div>
-            ${p.location?`<div class="mf-network-muted">${this.escape(p.location)}</div>`:""}
-          </div>
-        </div>
-        ${p.bio?`<div class="mf-network-profile-bio">${this.escape(p.bio)}</div>`:""}
-        <div class="mf-network-actions">
-          <button class="mf-dark" data-view-profile="${this.escape(p.id)}">View Profile</button>
-          <button class="mf-orange" data-message-member="${this.escape(p.id)}">Message</button>
-          ${action}
-        </div>
-      </div>`;
+      if(!connection)action=`<button class="mf-orange" data-connect="${this.escape(p.id)}">Connect</button>`;
+      else if(connection.status==="accepted")action=`<button class="mf-dark" disabled>Connected ✓</button>`;
+      else if(connection.status==="pending"&&connection.requester_id===currentUserId)action=`<button class="mf-dark" data-cancel-connect="${this.escape(p.id)}">Requested</button>`;
+      else if(connection.status==="pending")action=`<button class="mf-dark" disabled>Respond to request below</button>`;
+      else action=`<button class="mf-dark" disabled>Request declined</button>`;
+      return `<div class="mf-network-card"><div class="mf-network-profile">${avatar}<div class="mf-network-profile-info">
+        <div class="mf-network-profile-name">${name}</div><div class="mf-network-muted">${headline}</div>
+        ${p.location?`<div class="mf-network-muted">${this.escape(p.location)}</div>`:""}
+        </div></div>${p.bio?`<div class="mf-network-profile-bio">${this.escape(p.bio)}</div>`:""}
+        <div class="mf-network-actions"><button class="mf-dark" data-view-profile="${this.escape(p.id)}">View Profile</button><button class="mf-orange" data-message-member="${this.escape(p.id)}">Message</button>${action}</div></div>`;
     },
 
     async loadDiscover(term=""){
@@ -936,11 +1152,8 @@
       container.querySelectorAll("[data-connect], [data-cancel-connect]").forEach(b=>{
         b.onclick=()=>{
           if(b.disabled)return;
-          if(b.dataset.connect){
-            this.sendConnection(b.dataset.connect,b);
-          }else if(b.dataset.cancelConnect){
-            this.cancelConnectionRequest(b.dataset.cancelConnect,b);
-          }
+          if(b.dataset.connect)this.sendConnection(b.dataset.connect,b);
+          else if(b.dataset.cancelConnect)this.cancelConnectionRequest(b.dataset.cancelConnect,b);
         };
       });
       container.querySelectorAll("[data-view-profile]").forEach(b=>b.onclick=()=>this.viewMemberProfile(b.dataset.viewProfile));
@@ -948,76 +1161,29 @@
     },
 
     async sendConnection(receiverId,button){
-      const sb=this.client(),user=this.user();
-      if(!sb||!user||!button||button.disabled)return;
-
-      button.disabled=true;
-      const originalText=button.textContent;
-      button.textContent="Sending...";
-
+      const sb=this.client(),user=this.user();if(!sb||!user||!button||button.disabled)return;
+      button.disabled=true;const originalText=button.textContent;button.textContent="Sending...";
       try{
-        const {data:connection,error}=await sb.from("connections")
-          .insert({requester_id:user.id,receiver_id:receiverId,status:"pending"})
-          .select("id").single();
-
+        const {data:connection,error}=await sb.from("connections").insert({requester_id:user.id,receiver_id:receiverId,status:"pending"}).select("id").single();
         if(error)throw error;
-
-        button.classList.remove("mf-orange");
-        button.classList.add("mf-dark");
-        button.textContent="Requested";
-        button.removeAttribute("data-connect");
-        button.setAttribute("data-cancel-connect",receiverId);
-        button.disabled=false;
-
+        button.classList.remove("mf-orange");button.classList.add("mf-dark");button.textContent="Requested";
+        button.removeAttribute("data-connect");button.setAttribute("data-cancel-connect",receiverId);button.disabled=false;
         await this.createSocialNotification(receiverId,"connection_request",{connection_id:connection.id});
         await this.updateSocialNotificationCount();
-      }catch(e){
-        console.error("Could not send connection request:",e);
-        button.textContent=originalText||"Connect";
-        button.disabled=false;
-      }
+      }catch(e){console.error("Could not send connection request:",e);button.textContent=originalText||"Connect";button.disabled=false;}
     },
-
     async cancelConnectionRequest(receiverId,button){
-      const sb=this.client(),user=this.user();
-      if(!sb||!user||!button||button.disabled)return;
-
-      button.disabled=true;
-      const originalText=button.textContent;
-      button.textContent="Cancelling...";
-
+      const sb=this.client(),user=this.user();if(!sb||!user||!button||button.disabled)return;
+      button.disabled=true;const originalText=button.textContent;button.textContent="Cancelling...";
       try{
-        const {data:connection,error:findError}=await sb.from("connections")
-          .select("id")
-          .eq("requester_id",user.id)
-          .eq("receiver_id",receiverId)
-          .eq("status","pending")
-          .maybeSingle();
-
-        if(findError)throw findError;
-        if(!connection)throw new Error("Pending request not found.");
-
-        const {error}=await sb.from("connections")
-          .delete()
-          .eq("id",connection.id)
-          .eq("requester_id",user.id)
-          .eq("status","pending");
-
+        const {data:connection,error:findError}=await sb.from("connections").select("id").eq("requester_id",user.id).eq("receiver_id",receiverId).eq("status","pending").maybeSingle();
+        if(findError)throw findError;if(!connection)throw new Error("Pending request not found.");
+        const {error}=await sb.from("connections").delete().eq("id",connection.id).eq("requester_id",user.id).eq("status","pending");
         if(error)throw error;
-
-        button.classList.remove("mf-dark");
-        button.classList.add("mf-orange");
-        button.textContent="Connect";
-        button.removeAttribute("data-cancel-connect");
-        button.setAttribute("data-connect",receiverId);
-        button.disabled=false;
-
+        button.classList.remove("mf-dark");button.classList.add("mf-orange");button.textContent="Connect";
+        button.removeAttribute("data-cancel-connect");button.setAttribute("data-connect",receiverId);button.disabled=false;
         await this.updateSocialNotificationCount();
-      }catch(e){
-        console.error("Could not cancel connection request:",e);
-        button.textContent=originalText||"Requested";
-        button.disabled=false;
-      }
+      }catch(e){console.error("Could not cancel connection request:",e);button.textContent=originalText||"Requested";button.disabled=false;}
     },
 
     async loadIncomingRequests(){
@@ -1033,20 +1199,16 @@
         box.querySelectorAll("[data-reject]").forEach(b=>b.onclick=()=>this.respondConnection(b.dataset.reject,"rejected"));
       }catch(e){console.error(e);box.textContent="Could not load requests: "+e.message;}
     },
-
     async respondConnection(id,status){
       const sb=this.client(),user=this.user();if(!sb||!user)return;
       try{
         const {data:connection,error:fetchError}=await sb.from("connections").select("requester_id").eq("id",id).eq("receiver_id",user.id).eq("status","pending").maybeSingle();
         if(fetchError)throw fetchError;
         const {error}=await sb.from("connections").update({status,updated_at:new Date().toISOString()}).eq("id",id).eq("status","pending");if(error)throw error;
-        if(status==="accepted"&&connection?.requester_id){
-          await this.createSocialNotification(connection.requester_id,"connection_accepted",{connection_id:id});
-        }
+        if(status==="accepted"&&connection?.requester_id)await this.createSocialNotification(connection.requester_id,"connection_accepted",{connection_id:id});
         alert(status==="accepted"?"Connection accepted!":"Connection request rejected.");await this.loadIncomingRequests();await this.loadDiscover(this.overlay.querySelector("#mfMemberSearch")?.value||"");
       }catch(e){alert("Could not update request: "+e.message);}
     },
-
     async loadConnections(){
       const sb=this.client(),user=this.user(),box=this.overlay?.querySelector("#mfConnectionsList");if(!sb||!user||!box)return;
       box.textContent="Loading connections...";
@@ -1168,105 +1330,60 @@
       try{
         const sb=this.client(),user=this.user();
         if(!sb||!user||!recipientId||recipientId===user.id)return;
-        const {error}=await sb.from("notifications").insert({
-          recipient_id:recipientId,
-          actor_id:user.id,
-          type,
-          ...extra
-        });
+        const {error}=await sb.from("notifications").insert({recipient_id:recipientId,actor_id:user.id,type,...extra});
         if(error)console.warn("Social notification error:",error);
         else await this.updateSocialNotificationCount();
       }catch(error){console.warn("Social notification error:",error);}
     },
-
     async updateSocialNotificationCount(){
       try{
-        const sb=this.client(),user=this.user();
-        if(!sb||!user)return;
-        const {count,error}=await sb.from("notifications")
-          .select("id",{count:"exact",head:true})
-          .eq("recipient_id",user.id)
-          .is("read_at",null);
+        const sb=this.client(),user=this.user();if(!sb||!user)return;
+        const {count,error}=await sb.from("notifications").select("id",{count:"exact",head:true}).eq("recipient_id",user.id).is("read_at",null);
         if(error){console.warn("Notification count error:",error);return;}
         const badge=this.overlay?.querySelector("#mfNotificationsBadge");
-        if(badge){
-          badge.textContent=count>99?"99+":String(count||0);
-          badge.style.display=count>0?"inline-flex":"none";
-        }
+        if(badge){badge.textContent=count>99?"99+":String(count||0);badge.style.display=count>0?"inline-flex":"none";}
       }catch(error){console.warn("Notification count error:",error);}
     },
-
     async loadSocialNotifications(){
       const sb=this.client(),user=this.user(),area=this.overlay?.querySelector("#mfNotificationsList");
       if(!sb||!user||!area)return;
       area.innerHTML='<div class="mf-network-muted">Loading notifications...</div>';
       try{
-        const {data:items,error}=await sb.from("notifications").select("*")
-          .eq("recipient_id",user.id).order("created_at",{ascending:false}).limit(100);
+        const {data:items,error}=await sb.from("notifications").select("*").eq("recipient_id",user.id).order("created_at",{ascending:false}).limit(100);
         if(error)throw error;
-        if(!items?.length){
-          area.innerHTML='<div class="mf-notification-empty">You’re all caught up.<br>No notifications yet.</div>';
-          await this.updateSocialNotificationCount();
-          return;
-        }
+        if(!items?.length){area.innerHTML='<div class="mf-notification-empty">You’re all caught up.<br>No notifications yet.</div>';await this.updateSocialNotificationCount();return;}
         const actorIds=[...new Set(items.map(item=>item.actor_id))];
-        const {data:profiles,error:profileError}=await sb.from("profiles")
-          .select("id,full_name").in("id",actorIds);
+        const {data:profiles,error:profileError}=await sb.from("profiles").select("id,full_name").in("id",actorIds);
         if(profileError)throw profileError;
-        const names={};
-        (profiles||[]).forEach(profile=>names[profile.id]=profile.full_name||"A MarketFlow member");
-        const labels={
-          like:"liked your post",
-          comment:"commented on your post",
-          repost:"reposted your post",
-          connection_request:"sent you a connection request",
-          connection_accepted:"accepted your connection request"
-        };
+        const names={};(profiles||[]).forEach(profile=>names[profile.id]=profile.full_name||"A MarketFlow member");
+        const labels={like:"liked your post",comment:"commented on your post",repost:"reposted your post",connection_request:"sent you a connection request",connection_accepted:"accepted your connection request"};
         area.innerHTML=items.map(item=>{
-          const name=this.escape(names[item.actor_id]||"A MarketFlow member");
-          const label=labels[item.type]||"interacted with you";
-          return `<button class="mf-social-notification ${item.read_at?"":"unread"}"
-            data-notification-id="${this.escape(item.id)}"
-            data-actor-id="${this.escape(item.actor_id)}">
-            <strong>${name}</strong>
-            <span>${label}</span>
-            <small>${this.escape(new Date(item.created_at).toLocaleString())}${item.read_at?"":" · New"}</small>
+          const name=this.escape(names[item.actor_id]||"A MarketFlow member"),label=labels[item.type]||"interacted with you";
+          return `<button class="mf-social-notification ${item.read_at?"":"unread"}" data-notification-id="${this.escape(item.id)}" data-actor-id="${this.escape(item.actor_id)}">
+            <strong>${name}</strong><span>${label}</span><small>${this.escape(new Date(item.created_at).toLocaleString())}${item.read_at?"":" · New"}</small>
           </button>`;
         }).join("");
         area.querySelectorAll("[data-notification-id]").forEach(button=>{
           button.onclick=async()=>{
             const id=button.dataset.notificationId,actorId=button.dataset.actorId;
-            const {error:readError}=await sb.from("notifications").update({read_at:new Date().toISOString()})
-              .eq("id",id).eq("recipient_id",user.id);
+            const {error:readError}=await sb.from("notifications").update({read_at:new Date().toISOString()}).eq("id",id).eq("recipient_id",user.id);
             if(readError)console.warn("Could not mark notification as read:",readError);
-            await this.updateSocialNotificationCount();
-            await this.viewMemberProfile(actorId);
+            await this.updateSocialNotificationCount();await this.viewMemberProfile(actorId);
           };
         });
         await this.updateSocialNotificationCount();
-      }catch(error){
-        console.error("Could not load social notifications:",error);
-        area.textContent="Could not load notifications: "+error.message;
-      }
+      }catch(error){console.error("Could not load social notifications:",error);area.textContent="Could not load notifications: "+error.message;}
     },
-
     async markAllSocialNotificationsRead(){
-      const sb=this.client(),user=this.user();
-      if(!sb||!user)return;
+      const sb=this.client(),user=this.user();if(!sb||!user)return;
       const button=this.overlay?.querySelector("#mfMarkAllNotifications");
       if(button){button.disabled=true;button.textContent="Updating...";}
       try{
-        const {error}=await sb.from("notifications").update({read_at:new Date().toISOString()})
-          .eq("recipient_id",user.id).is("read_at",null);
+        const {error}=await sb.from("notifications").update({read_at:new Date().toISOString()}).eq("recipient_id",user.id).is("read_at",null);
         if(error)throw error;
-        await this.loadSocialNotifications();
-        await this.updateSocialNotificationCount();
-      }catch(error){
-        console.warn("Mark notifications read error:",error);
-        alert("Could not mark notifications as read: "+error.message);
-      }finally{
-        if(button){button.disabled=false;button.textContent="Mark all as read";}
-      }
+        await this.loadSocialNotifications();await this.updateSocialNotificationCount();
+      }catch(error){console.warn("Mark notifications read error:",error);alert("Could not mark notifications as read: "+error.message);}
+      finally{if(button){button.disabled=false;button.textContent="Mark all as read";}}
     }
   };
 
