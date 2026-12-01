@@ -1,4 +1,3 @@
-
 (() => {
   const style = document.createElement("style");
   style.textContent = `
@@ -797,6 +796,7 @@
         </div>
       </div>`;
     },
+
     async loadDiscover(term=""){
       const sb=this.client(),user=this.user(),results=this.overlay?.querySelector("#mfDiscoverResults");if(!sb||!user||!results)return;
       results.textContent="Searching members...";
@@ -810,22 +810,24 @@
         results.innerHTML=profiles.map(p=>this.profileCard(p,map[p.id],user.id)).join("");this.attachProfileActions(results);
       }catch(e){console.error(e);results.textContent="Could not find members: "+e.message;}
     },
+
+    // FIXED: One handler checks the button's current state on every tap.
+    // This allows Connect and Requested to toggle without refreshing.
     attachProfileActions(container){
-      container.querySelectorAll("[data-connect]").forEach(b=>{
+      container.querySelectorAll("[data-connect], [data-cancel-connect]").forEach(b=>{
         b.onclick=()=>{
           if(b.disabled)return;
-          this.sendConnection(b.dataset.connect,b);
-        };
-      });
-      container.querySelectorAll("[data-cancel-connect]").forEach(b=>{
-        b.onclick=()=>{
-          if(b.disabled)return;
-          this.cancelConnectionRequest(b.dataset.cancelConnect,b);
+          if(b.dataset.connect){
+            this.sendConnection(b.dataset.connect,b);
+          }else if(b.dataset.cancelConnect){
+            this.cancelConnectionRequest(b.dataset.cancelConnect,b);
+          }
         };
       });
       container.querySelectorAll("[data-view-profile]").forEach(b=>b.onclick=()=>this.viewMemberProfile(b.dataset.viewProfile));
       container.querySelectorAll("[data-message-member]").forEach(b=>b.onclick=()=>this.openConversation(b.dataset.messageMember));
     },
+
     async sendConnection(receiverId,button){
       const sb=this.client(),user=this.user();
       if(!sb||!user||!button||button.disabled)return;
@@ -856,6 +858,7 @@
         button.disabled=false;
       }
     },
+
     async cancelConnectionRequest(receiverId,button){
       const sb=this.client(),user=this.user();
       if(!sb||!user||!button||button.disabled)return;
@@ -897,6 +900,7 @@
         button.disabled=false;
       }
     },
+
     async loadIncomingRequests(){
       const sb=this.client(),user=this.user(),box=this.overlay?.querySelector("#mfIncomingRequests");if(!sb||!user||!box)return;
       box.textContent="Loading requests...";
@@ -910,6 +914,7 @@
         box.querySelectorAll("[data-reject]").forEach(b=>b.onclick=()=>this.respondConnection(b.dataset.reject,"rejected"));
       }catch(e){console.error(e);box.textContent="Could not load requests: "+e.message;}
     },
+
     async respondConnection(id,status){
       const sb=this.client(),user=this.user();if(!sb||!user)return;
       try{
@@ -922,6 +927,7 @@
         alert(status==="accepted"?"Connection accepted!":"Connection request rejected.");await this.loadIncomingRequests();await this.loadDiscover(this.overlay.querySelector("#mfMemberSearch")?.value||"");
       }catch(e){alert("Could not update request: "+e.message);}
     },
+
     async loadConnections(){
       const sb=this.client(),user=this.user(),box=this.overlay?.querySelector("#mfConnectionsList");if(!sb||!user||!box)return;
       box.textContent="Loading connections...";
