@@ -102,7 +102,14 @@ function download(name,rows){const blob=new Blob(['\uFEFF'+csv(rows)],{type:'tex
 function exportAll(){download('marketflow-customers.csv',[['Name','Email','Phone','Company','Status','Created'],...state.customers.map(c=>[c.name,c.email,c.phone,c.company,c.status,c.created_at])]);download('marketflow-deals.csv',[['Title','Customer ID','Value','Stage','Expected close','Created'],...state.deals.map(d=>[d.title,d.customer_id,d.value,d.stage,d.expected_close_date,d.created_at])]);download('marketflow-tasks.csv',[['Title','Description','Due date','Status','Created'],...state.tasks.map(t=>[t.title,t.description,t.due_date,t.status,t.created_at])]);toast('CSV exports prepared. Your browser may ask to allow multiple downloads.')}
 async function inviteMember(){const email=prompt('Enter the email address of the existing user to add');if(!email?.trim())return;try{const {error}=await state.sb.rpc('add_workspace_member_by_email',{p_business_id:state.workspace.id,p_email:email.trim(),p_role:'member'});if(error)throw error;await loadWorkspace();render();toast('Workspace member added.')}catch(e){toast(friendlyError(e),true)}}
 async function saveWorkspace(){const name=$('workspaceName').value.trim();if(!name)return toast('Enter a workspace name.',true);try{const {error}=await state.sb.from('businesses').update({name}).eq('id',state.workspace.id).eq('owner_id',state.user.id);if(error)throw error;state.workspace.name=name;await loadWorkspaces();render();toast('Workspace name updated.')}catch(e){toast(friendlyError(e),true)}}
-window.MF={go,openForm,closeModal,editRecord:(type,id)=>openForm(type,id),removeRecord,filterRows,globalAdd,exportAll,inviteMember,saveWorkspace};
+window.MF={
+  sb:()=>state.sb,
+  user:()=>state.user,
+  go,openForm,closeModal,
+  editRecord:(type,id)=>openForm(type,id),
+  removeRecord,filterRows,globalAdd,exportAll,
+  inviteMember,saveWorkspace
+};
 init();
 })();
 </script>
