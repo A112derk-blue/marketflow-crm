@@ -25,12 +25,10 @@
       width: 100%;
       margin-top: 8px;
     }
-
     .mf-buy-now:disabled {
       opacity: .55;
       cursor: not-allowed;
     }
-
     .mf-checkout-backdrop {
       position: fixed;
       inset: 0;
@@ -41,7 +39,6 @@
       padding: 14px;
       overflow-y: auto;
     }
-
     .mf-checkout-panel {
       width: 100%;
       max-width: 490px;
@@ -54,18 +51,13 @@
       padding: 19px;
       box-sizing: border-box;
     }
-
-    .mf-checkout-panel h2 {
-      margin: 5px 0 8px;
-    }
-
+    .mf-checkout-panel h2 { margin: 5px 0 8px; }
     .mf-checkout-panel label {
       display: block;
       color: #ff963d;
       font-size: 13px;
       margin: 13px 0 5px;
     }
-
     .mf-checkout-panel input,
     .mf-checkout-panel textarea {
       display: block;
@@ -79,12 +71,10 @@
       font: inherit;
       margin-top: 5px;
     }
-
     .mf-checkout-panel textarea {
       min-height: 75px;
       resize: vertical;
     }
-
     .mf-checkout-summary {
       background: #202024;
       padding: 12px;
@@ -94,13 +84,11 @@
       font-size: 13px;
       line-height: 1.6;
     }
-
     .mf-checkout-actions {
       display: flex;
       gap: 9px;
       margin-top: 17px;
     }
-
     .mf-checkout-actions button {
       flex: 1;
       padding: 12px;
@@ -109,17 +97,14 @@
       font-weight: 800;
       cursor: pointer;
     }
-
     .mf-checkout-pay {
       background: #ff7200;
       color: #fff;
     }
-
     .mf-checkout-cancel {
       background: #303036;
       color: #fff;
     }
-
     .mf-checkout-status {
       font-size: 13px;
       color: #ffb16f;
@@ -127,34 +112,23 @@
       margin-top: 12px;
       white-space: pre-wrap;
     }
-
     .mf-checkout-quantity {
       display: flex;
       align-items: center;
       gap: 10px;
     }
-
-    .mf-checkout-quantity input {
-      max-width: 110px;
-    }
-
-    @media(max-width:480px) {
-      .mf-checkout-panel {
-        padding: 15px;
-      }
-    }
+    .mf-checkout-quantity input { max-width: 110px; }
   `;
+
   document.head.appendChild(style);
 
-  const esc = value => network.escape
-    ? network.escape(value ?? "")
-    : String(value ?? "").replace(/[&<>"']/g, char => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-      })[char]);
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
 
   let observer = null;
   let activeProduct = null;
@@ -162,29 +136,41 @@
   function toast(message) {
     if (typeof network.toast === "function") {
       network.toast(message);
-      return;
+    } else {
+      alert(message);
     }
-
-    alert(message);
   }
 
-  function closeCheckout() {
-    document.querySelector(".mf-checkout-backdrop")?.remove();
-    activeProduct = null;
+  function getSupabase() {
+    // Support the Supabase client exposed by MarketFlow.
+    return network.client?.() ||
+      network.supabase ||
+      window.supabaseClient ||
+      null;
   }
 
   function addBuyButtons() {
     const body = document.querySelector("#mfBizBody");
     if (!body) return;
 
-    // Never add purchase buttons to the seller's own product manager.
-    if (body.querySelector("[data-product-edit]")) return;
+    // Support both the original storefront and Discover Products.
+    const productButtons = body.querySelectorAll(
+      "[data-product-view], [data-public-product]"
+    );
 
-    body.querySelectorAll("[data-product-view]").forEach(viewButton => {
+    productButtons.forEach(viewButton => {
       const card = viewButton.closest(".mf-biz-card");
       if (!card || card.querySelector(".mf-buy-now")) return;
 
-      const productId = viewButton.dataset.productView;
+      // Do not add customer purchase buttons to the seller's own product manager.
+      if (card.querySelector("[data-product-edit], [data-product-delete]")) {
+        return;
+      }
+
+      const productId =
+        viewButton.dataset.productView ||
+        viewButton.dataset.publicProduct;
+
       if (!productId) return;
 
       const buyButton = document.createElement("button");
@@ -200,7 +186,7 @@
       const actions = card.querySelector(".mf-biz-actions");
 
       if (actions) {
-        card.appendChild(buyButton);
+        actions.appendChild(buyButton);
       } else {
         card.appendChild(buyButton);
       }
@@ -208,11 +194,14 @@
   }
 
   async function getProduct(productId) {
-    const sb = network.client();
+    const sb = getSupabase();
+    if (!sb) throw new Error("MarketFlow database connection is unavailable.");
 
     const { data, error } = await sb
       .from("business_products")
-      .select("id, name, description, price, discount_price, currency, quantity, status, business_id")
+      .select(
+        "id, name, description, price, discount_price, currency, quantity, status, business_id"
+      )
       .eq("id", productId)
       .eq("status", "active")
       .maybeSingle();
@@ -226,10 +215,10 @@
   async function openCheckout(productId) {
     if (document.querySelector(".mf-checkout-backdrop")) return;
 
-    const sb = network.client();
+    const sb = getSupabase();
 
     if (!sb) {
-      toast("Please sign in before making a purchase.");
+      toast("MarketFlow database connection is unavailable.");
       return;
     }
 
@@ -251,12 +240,16 @@
         return;
       }
 
-      activeProduct = product;
       renderCheckout(product, sessionData.session.user.email || "");
     } catch (error) {
       console.error("Could not open checkout:", error);
       toast(error.message || "Could not open checkout.");
     }
+  }
+
+  function closeCheckout() {
+    document.querySelector(".mf-checkout-backdrop")?.remove();
+    activeProduct = null;
   }
 
   function renderCheckout(product, email) {
@@ -271,9 +264,7 @@
         aria-modal="true" aria-label="Marketplace checkout">
 
         <button type="button" class="mf-checkout-cancel"
-          id="mfCheckoutClose" style="float:right">
-          Close
-        </button>
+          id="mfCheckoutClose" style="float:right">Close</button>
 
         <h2>Complete your order</h2>
         <p style="color:#aaa;font-size:13px">
@@ -284,7 +275,7 @@
           <strong>${esc(product.name)}</strong><br>
           Available quantity: ${Number(product.quantity)}<br>
           Currency: ${esc(product.currency || "NGN")}<br>
-          Your final price will be confirmed securely at checkout.
+          Final pricing will be confirmed securely at checkout.
         </div>
 
         <form id="mfMarketplaceCheckoutForm">
@@ -301,7 +292,7 @@
           <input id="mfCheckoutPhone" type="tel"
             maxlength="30" autocomplete="tel" required>
 
-          <label>Quantity *</label>
+          <label for="mfCheckoutQuantity">Quantity *</label>
           <div class="mf-checkout-quantity">
             <input id="mfCheckoutQuantity" type="number"
               min="1" max="${Number(product.quantity)}"
@@ -329,13 +320,11 @@
           <label for="mfCheckoutInstructions">
             Delivery instructions (optional)
           </label>
-          <textarea id="mfCheckoutInstructions"
-            maxlength="500"></textarea>
+          <textarea id="mfCheckoutInstructions" maxlength="500"></textarea>
 
           <div class="mf-checkout-summary">
             Payment is processed securely by Paystack.
-            Available payment methods depend on your Paystack checkout
-            configuration.
+            Available payment methods depend on your Paystack configuration.
           </div>
 
           <p id="mfCheckoutStatus" class="mf-checkout-status"></p>
@@ -369,7 +358,9 @@
     const backdrop = document.querySelector(".mf-checkout-backdrop");
     if (!backdrop || !activeProduct) return;
 
-    const sb = network.client();
+    const sb = getSupabase();
+    if (!sb) return;
+
     const get = id => backdrop.querySelector("#" + id);
 
     const name = get("mfCheckoutName").value.trim();
@@ -447,12 +438,9 @@
         throw new Error(message);
       }
 
-      if (data?.error) {
-        throw new Error(data.error);
-      }
+      if (data?.error) throw new Error(data.error);
 
       const paymentUrl = data?.authorization_url;
-
       if (!paymentUrl) {
         throw new Error("Paystack did not return a checkout link.");
       }
@@ -468,6 +456,7 @@
 
       status.textContent = "Opening secure Paystack checkout...";
       window.location.assign(parsedUrl.href);
+
     } catch (error) {
       console.error("Marketplace checkout failed:", error);
       status.textContent = error.message ||
@@ -481,9 +470,7 @@
   function startObserver() {
     if (observer || !document.body) return;
 
-    observer = new MutationObserver(() => {
-      addBuyButtons();
-    });
+    observer = new MutationObserver(() => addBuyButtons());
 
     observer.observe(document.body, {
       childList: true,
