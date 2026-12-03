@@ -460,6 +460,40 @@ async function init(){
   if(e.key==='Escape'&&$('sidebar').classList.contains('open'))setMenuOpen(false);
  });
 
+// Mobile swipe gestures for opening and closing navigation
+let menuTouchStartX = 0;
+let menuTouchStartY = 0;
+
+document.addEventListener('touchstart', e => {
+ if(window.innerWidth > 720 || $('appView').classList.contains('hidden')) return;
+
+ const touch = e.touches[0];
+ menuTouchStartX = touch.clientX;
+ menuTouchStartY = touch.clientY;
+}, {passive:true});
+
+document.addEventListener('touchend', e => {
+ if(window.innerWidth > 720 || $('appView').classList.contains('hidden')) return;
+
+ const touch = e.changedTouches[0];
+ const deltaX = touch.clientX - menuTouchStartX;
+ const deltaY = touch.clientY - menuTouchStartY;
+
+ if(Math.abs(deltaX) < 65 || Math.abs(deltaX) < Math.abs(deltaY) * 1.3) return;
+
+ const menuIsOpen = $('sidebar').classList.contains('open');
+
+ // Swipe left to close the open menu
+ if(menuIsOpen && deltaX < 0){
+  setMenuOpen(false);
+ }
+
+ // Swipe right from the left edge to open the menu
+ if(!menuIsOpen && deltaX > 0 && menuTouchStartX <= 45){
+  setMenuOpen(true);
+ }
+}, {passive:true});
+
  $('todayLabel').textContent=new Date().toLocaleDateString(undefined,{
   weekday:'short',month:'short',day:'numeric'
  });
