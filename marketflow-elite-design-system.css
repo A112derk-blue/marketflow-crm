@@ -776,3 +776,282 @@ body > .mf-network-launcher,
   color: #ffffff !important;
   box-shadow: 0 5px 17px rgba(124,58,237,.25) !important;
 }
+/* ==========================================================
+   MARKETFLOW — ICON-FIRST NAVIGATION UPGRADE
+   Main CRM, Network and Business marketplace
+   ========================================================== */
+
+.mf-icon-sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Main CRM sidebar */
+#appView .nav {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 7px !important;
+}
+
+#appView .nav button {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+  min-height: 68px !important;
+  padding: 9px 4px !important;
+  text-align: center !important;
+  border: 1px solid var(--mfe-line) !important;
+  border-radius: 10px !important;
+  background: rgba(255,255,255,.018) !important;
+  color: #c8c1d5 !important;
+  transition:
+    transform .18s ease,
+    background .18s ease,
+    color .18s ease,
+    border-color .18s ease,
+    box-shadow .18s ease !important;
+}
+
+#appView .nav button .ico {
+  display: grid !important;
+  place-items: center !important;
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  color: var(--mfe-lavender) !important;
+}
+
+#appView .nav button .ico svg {
+  display: block !important;
+  width: 21px !important;
+  height: 21px !important;
+  fill: none !important;
+  stroke: currentColor !important;
+}
+
+#appView .nav button .nav-label {
+  display: block !important;
+  width: 100% !important;
+  font-size: 9px !important;
+  font-weight: 750 !important;
+  line-height: 1.2 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  text-align: center !important;
+}
+
+#appView .nav button:hover {
+  transform: translateY(-2px);
+  background: rgba(139,92,246,.11) !important;
+  border-color: rgba(167,139,250,.35) !important;
+  color: #fff !important;
+}
+
+#appView .nav button.active {
+  background: linear-gradient(145deg,rgba(139,92,246,.24),rgba(124,58,237,.10)) !important;
+  border-color: rgba(167,139,250,.42) !important;
+  color: #fff !important;
+  box-shadow: inset 0 0 0 1px rgba(196,181,253,.12) !important;
+}
+
+#appView .nav button.active .ico {
+  color: #d9caff !important;
+}
+
+/* Network navigation */
+.mf-network-overlay .mf-network-tabs {
+  display: grid !important;
+  grid-template-columns: repeat(9, minmax(0, 1fr)) !important;
+  gap: 7px !important;
+  overflow: visible !important;
+  padding: 10px 0 13px !important;
+  align-items: stretch !important;
+}
+
+.mf-network-overlay .mf-network-tabs button {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  min-width: 0 !important;
+  min-height: 66px !important;
+  padding: 8px 4px !important;
+  white-space: normal !important;
+  text-align: center !important;
+  border: 1px solid var(--mfe-line) !important;
+  border-radius: 10px !important;
+  background: rgba(255,255,255,.025) !important;
+  color: #c9c2d6 !important;
+  font-size: 10px !important;
+  transition:
+    transform .18s ease,
+    background .18s ease,
+    border-color .18s ease,
+    color .18s ease !important;
+}
+
+.mf-network-overlay .mf-network-tab-icon {
+  display: block !important;
+  width: 21px !important;
+  height: 21px !important;
+  flex: 0 0 21px !important;
+  color: var(--mfe-lavender) !important;
+  fill: none !important;
+  stroke: currentColor !important;
+}
+
+.mf-network-overlay .mf-network-tab-label {
+  display: block !important;
+  max-width: 100% !important;
+  font-size: 9px !important;
+  font-weight: 750 !important;
+  line-height: 1.2 !important;
+  overflow-wrap: anywhere !important;
+}
+
+.mf-network-overlay .mf-network-tabs button:hover {
+  transform: translateY(-2px);
+  border-color: rgba(167,139,250,.38) !important;
+  background: rgba(139,92,246,.11) !important;
+  color: #fff !important;
+}
+
+.mf-network-overlay .mf-network-tabs button.active {
+  border-color: rgba(196,181,253,.4) !important;
+  background: linear-gradient(145deg,rgba(139,92,246,.27),rgba(124,58,237,.13)) !important;
+  color: #fff !important;
+  box-shadow: inset 0 0 0 1px rgba(196,181,253,.12) !important;
+}
+
+.mf-network-overlay .mf-network-tabs button.active .mf-network-tab-icon {
+  color: #e2d7ff !important;
+}
+
+.mf-network-overlay .mf-network-tabs .mf-tab-unread-badge {
+  position: absolute !important;
+  top: 4px !important;
+  right: 5px !important;
+  min-width: 16px !important;
+  padding: 2px 4px !important;
+  font-size: 9px !important;
+  line-height: 1.2 !important;
+}
+
+/* Business marketplace navigation */
+.mf-network-overlay .mf-biz-tabs {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  overflow: visible !important;
+  margin: 13px 0 18px !important;
+  padding: 0 0 10px !important;
+}
+
+.mf-network-overlay .mf-biz-tabs button {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+  min-height: 70px !important;
+  padding: 9px 5px !important;
+  white-space: normal !important;
+  text-align: center !important;
+  border: 1px solid var(--mfe-line) !important;
+  border-radius: 10px !important;
+  background: rgba(255,255,255,.025) !important;
+  color: #c9c2d6 !important;
+  font-size: 10px !important;
+  transition:
+    transform .18s ease,
+    background .18s ease,
+    border-color .18s ease,
+    color .18s ease !important;
+}
+
+.mf-network-overlay .mf-biz-tab-icon {
+  display: block !important;
+  width: 22px !important;
+  height: 22px !important;
+  flex: 0 0 22px !important;
+  color: var(--mfe-lavender) !important;
+  fill: none !important;
+  stroke: currentColor !important;
+}
+
+.mf-network-overlay .mf-biz-tab-label {
+  display: block !important;
+  max-width: 100% !important;
+  font-size: 10px !important;
+  font-weight: 750 !important;
+  line-height: 1.2 !important;
+  overflow-wrap: anywhere !important;
+}
+
+.mf-network-overlay .mf-biz-tabs button:hover {
+  transform: translateY(-2px);
+  border-color: rgba(167,139,250,.38) !important;
+  background: rgba(139,92,246,.11) !important;
+  color: #fff !important;
+}
+
+.mf-network-overlay .mf-biz-tabs button.active {
+  border-color: rgba(196,181,253,.4) !important;
+  background: linear-gradient(145deg,rgba(139,92,246,.27),rgba(124,58,237,.13)) !important;
+  color: #fff !important;
+  box-shadow: inset 0 0 0 1px rgba(196,181,253,.12) !important;
+}
+
+.mf-network-overlay .mf-biz-tabs button.active .mf-biz-tab-icon {
+  color: #e2d7ff !important;
+}
+
+/* Responsive navigation */
+@media (max-width: 1050px) {
+  .mf-network-overlay .mf-network-tabs {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 720px) {
+  .mf-network-overlay .mf-network-tabs {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+
+  .mf-network-overlay .mf-network-tabs button {
+    min-height: 62px !important;
+  }
+
+  .mf-network-overlay .mf-biz-tabs button {
+    min-height: 66px !important;
+  }
+}
+
+@media (max-width: 390px) {
+  #appView .nav button {
+    min-height: 64px !important;
+  }
+
+  .mf-network-overlay .mf-network-tabs button {
+    padding: 7px 3px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #appView .nav button,
+  .mf-network-overlay .mf-network-tabs button,
+  .mf-network-overlay .mf-biz-tabs button {
+    transition: none !important;
+    transform: none !important;
+  }
+}
