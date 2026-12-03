@@ -752,3 +752,20 @@ body .mf-biz-toast {
 #appView .pill.red,
 #appView .btn.danger { color:#ffabb8 !important; }
 #appView .pill.amber { color:#f6d38e !important; }
+/* Final fixes for remaining orange network buttons */
+.mf-network-launcher {
+  background: linear-gradient(135deg,#a78bfa,#7c3aed) !important;
+  color: #fff !important;
+  box-shadow: 0 5px 17px rgba(124,58,237,.2) !important;
+}
+
+.mf-network-overlay .mf-profile-share-buttons button.mf-share-copy {
+  background: linear-gradient(135deg,#a78bfa,#7c3aed) !important;
+  color: #fff !important;
+}
+
+.mf-network-overlay button.mf-orange {
+  background: linear-gradient(135deg,#a78bfa,#7c3aed) !important;
+  color: #fff !important;
+  border-color: rgba(196,181,253,.28) !important;
+}
