@@ -45,11 +45,7 @@
     } else {
       button.textContent = "Request declined";
       button.classList.add("mf-dark");
-      if (state === "accept" || state === "disconnect") {
-  button.disabled = true;
-}
-
-try {
+      button.disabled = true;
     }
   }
 
@@ -260,7 +256,12 @@ try {
           if (!confirmed) return;
         }
 
-        button.disabled = true;
+        // Connect and Cancel manage their own button state
+        // inside the existing network.js methods.
+        // Accept and Disconnect are managed here.
+        if (state === "accept" || state === "disconnect") {
+          button.disabled = true;
+        }
 
         try {
           if (state === "connect") {
