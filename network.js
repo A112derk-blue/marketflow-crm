@@ -435,7 +435,22 @@ const sectionIconIds = {
             <div class="mf-network-top-actions"><button class="mf-network-back" id="mfBack">← Back</button><button class="mf-network-close" id="mfClose">✕</button></div>
           </div>
           <div class="mf-network-tabs">
-            ${sections.map(s=>`<button data-section="${s}" class="${this.activeSection===s?"active":""}">${s}${s==="Messages"?'<span class="mf-tab-unread-badge" id="mfMessagesBadge" style="display:none">0</span>':""}${s==="Notifications"?'<span class="mf-tab-unread-badge" id="mfNotificationsBadge" style="display:none">0</span>':""}</button>`).join("")}
+            ${sections.map(s=>`
+  <button
+    data-section="${s}"
+    class="${this.activeSection===s?"active":""}"
+    title="${s}"
+    aria-label="${s}"
+    aria-current="${this.activeSection===s?"page":"false"}"
+  >
+    <svg class="mf-network-tab-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <use href="#${sectionIconIds[s]}"></use>
+    </svg>
+    <span class="mf-network-tab-label">${s}</span>
+    ${s==="Messages"?'<span class="mf-tab-unread-badge" id="mfMessagesBadge" style="display:none">0</span>':""}
+    ${s==="Notifications"?'<span class="mf-tab-unread-badge" id="mfNotificationsBadge" style="display:none">0</span>':""}
+  </button>
+`).join("")}
           </div>
           <div id="mfNetworkContent">
             ${!user?`<div class="mf-network-card">Please sign in to use MarketFlow Network.</div>`:
