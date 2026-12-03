@@ -1,6 +1,7 @@
 
-/* MarketFlow Elite — Connect button on member profiles
-   Reuses the existing connections table, RLS policies and network methods.
+/* MarketFlow Elite — Member profile connections
+   Supports sending, cancelling, accepting and disconnecting.
+   Uses the existing connections table and Supabase RLS policies.
 */
 (() => {
   "use strict";
@@ -12,33 +13,35 @@
   }
 
   function setButton(button, state, memberId, connectionId) {
+    button.disabled = false;
+
     button.removeAttribute("data-connect");
     button.removeAttribute("data-cancel-connect");
     button.removeAttribute("data-accept-profile-request");
-    button.classList.remove("mf-orange", "mf-dark");
+    button.removeAttribute("data-disconnect-connection");
 
-    button.disabled = false;
+    button.classList.remove("mf-orange", "mf-dark");
 
     if (state === "none") {
       button.textContent = "Connect";
       button.classList.add("mf-orange");
       button.dataset.connect = memberId;
+
     } else if (state === "outgoing") {
       button.textContent = "Requested · Cancel";
       button.classList.add("mf-dark");
       button.dataset.cancelConnect = memberId;
+
     } else if (state === "incoming") {
       button.textContent = "Accept Request";
       button.classList.add("mf-orange");
       button.dataset.acceptProfileRequest = connectionId;
+
     } else if (state === "connected") {
-      button.textContent = "Connected ✓";
+      button.textContent = "Disconnect";
       button.classList.add("mf-dark");
-      button.disabled = true;
-    } else if (state === "unavailable") {
-      button.textContent = "Try Again";
-      button.classList.add("mf-dark");
-      button.dataset.retryConnect = memberId;
+      button.dataset.disconnectConnection = connectionId;
+
     } else {
       button.textContent = "Request declined";
       button.classList.add("mf-dark");
@@ -47,33 +50,18 @@
   }
 
   async function refreshState(net, profileId, button) {
-    if (!button || !profileId) return;
+    const sb = net.client();
+    const user = net.user();
+
+    if (!sb || !user || !profileId || user.id === profileId || !button) {
+      return;
+    }
 
     button.disabled = true;
     button.textContent = "Checking...";
 
     try {
-      if (
-        typeof net.client !== "function" ||
-        typeof net.user !== "function"
-      ) {
-        throw new Error("Network client methods are unavailable.");
-      }
-
-      const sb = net.client();
-      const user = net.user();
-
-      if (!sb || !user || !user.id) {
-        throw new Error("Your login session could not be verified.");
-      }
-
-      if (user.id === profileId) {
-        button.textContent = "Your Profile";
-        button.disabled = true;
-        return;
-      }
-
-      const query = sb
+      const { data, error } = await sb
         .from("connections")
         .select("id,requester_id,receiver_id,status")
         .or(
@@ -81,48 +69,68 @@
         )
         .maybeSingle();
 
-      let timeoutId;
-
-      const result = await Promise.race([
-        query,
-        new Promise((_, reject) => {
-          timeoutId = setTimeout(
-            () => reject(new Error("Connection check timed out.")),
-            12000
-          );
-        })
-      ]).finally(() => clearTimeout(timeoutId));
-
-      const { data, error } = result;
-
       if (error) throw error;
 
       if (!data) {
         setButton(button, "none", profileId);
+
       } else if (data.status === "accepted") {
-        setButton(button, "connected", profileId);
+        setButton(button, "connected", profileId, data.id);
+
       } else if (
         data.status === "pending" &&
         data.requester_id === user.id
       ) {
         setButton(button, "outgoing", profileId);
+
       } else if (
         data.status === "pending" &&
         data.receiver_id === user.id
       ) {
         setButton(button, "incoming", profileId, data.id);
+
       } else {
         setButton(button, "declined", profileId);
       }
-    } catch (error) {
-      console.error("MarketFlow connection check failed:", error);
 
-      button.textContent = "Try Again";
-      button.disabled = false;
-      button.classList.remove("mf-orange");
+    } catch (error) {
+      console.error("Could not check profile connection:", error);
+      button.textContent = "Connection unavailable";
+      button.disabled = true;
       button.classList.add("mf-dark");
-      button.dataset.retryConnect = profileId;
     }
+  }
+
+  async function disconnectMember(net, connectionId) {
+    const sb = net.client();
+
+    if (!sb || !connectionId) {
+      throw new Error("Connection information is unavailable.");
+    }
+
+    const confirmed = window.confirm(
+      "Are you sure you want to disconnect from this member?"
+    );
+
+    if (!confirmed) return false;
+
+    const { data, error } = await sb
+      .from("connections")
+      .delete()
+      .eq("id", connectionId)
+      .eq("status", "accepted")
+      .select("id")
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (!data) {
+      throw new Error(
+        "The connection could not be removed. Please refresh and try again."
+      );
+    }
+
+    return true;
   }
 
   function attachButton(net, profile, isOwn) {
@@ -164,31 +172,71 @@
             ? "cancel"
             : button.dataset.acceptProfileRequest
               ? "accept"
-              : button.dataset.retryConnect
-                ? "retry"
+              : button.dataset.disconnectConnection
+                ? "disconnect"
                 : "";
 
-        if (state === "retry") {
-          await refreshState(net, profile.id, button);
+        if (!state) return;
+
+        if (
+          state === "disconnect" &&
+          !window.confirm(
+            "Are you sure you want to disconnect from this member?"
+          )
+        ) {
           return;
         }
+
+        button.disabled = true;
 
         try {
           if (state === "connect") {
             await net.sendConnection(profile.id, button);
+
           } else if (state === "cancel") {
             await net.cancelConnectionRequest(profile.id, button);
+
           } else if (state === "accept") {
             await net.respondConnection(
               button.dataset.acceptProfileRequest,
               "accepted"
             );
+
+          } else if (state === "disconnect") {
+            const sb = net.client();
+
+            if (!sb) {
+              throw new Error("Please sign in and try again.");
+            }
+
+            const connectionId = button.dataset.disconnectConnection;
+
+            const { data, error } = await sb
+              .from("connections")
+              .delete()
+              .eq("id", connectionId)
+              .eq("status", "accepted")
+              .select("id")
+              .maybeSingle();
+
+            if (error) throw error;
+
+            if (!data) {
+              throw new Error(
+                "Connection could not be removed. Please refresh and try again."
+              );
+            }
+
+            alert("You have disconnected from this member.");
           }
+
         } catch (error) {
           console.error("Profile connection action failed:", error);
-        }
+          alert("Could not update connection: " + error.message);
 
-        await refreshState(net, profile.id, button);
+        } finally {
+          await refreshState(net, profile.id, button);
+        }
       };
     }
 
@@ -218,6 +266,7 @@
 
     if (!document.getElementById(STYLE_ID)) {
       const style = document.createElement("style");
+
       style.id = STYLE_ID;
       style.textContent = `
         #mfProfileConnect {
@@ -239,7 +288,7 @@
       document.head.appendChild(style);
     }
 
-    console.log("MarketFlow profile Connect button installed.");
+    console.log("MarketFlow profile connection controls installed.");
     return true;
   }
 
