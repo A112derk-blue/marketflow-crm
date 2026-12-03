@@ -348,7 +348,7 @@
         console.error("Could not open shared post:",error);
         const feed=this.overlay?.querySelector("#mfFeed");
         if(feed)feed.textContent="Could not open this post: "+error.message;
-        this.sharedPostHandled=false;
+        // Do not automatically retry a failed shared-post opening.
       }
     },
 
