@@ -1,7 +1,6 @@
 
 /* MarketFlow Elite — Connect button on member profiles
-   Load after network.js and its existing Network extension scripts.
-   Reuses the existing connection table, RLS policies and network methods.
+   Reuses the existing connections table, RLS policies and network methods.
 */
 (() => {
   "use strict";
@@ -13,11 +12,12 @@
   }
 
   function setButton(button, state, memberId, connectionId) {
-    button.disabled = false;
     button.removeAttribute("data-connect");
     button.removeAttribute("data-cancel-connect");
     button.removeAttribute("data-accept-profile-request");
     button.classList.remove("mf-orange", "mf-dark");
+
+    button.disabled = false;
 
     if (state === "none") {
       button.textContent = "Connect";
@@ -35,6 +35,10 @@
       button.textContent = "Connected ✓";
       button.classList.add("mf-dark");
       button.disabled = true;
+    } else if (state === "unavailable") {
+      button.textContent = "Try Again";
+      button.classList.add("mf-dark");
+      button.dataset.retryConnect = memberId;
     } else {
       button.textContent = "Request declined";
       button.classList.add("mf-dark");
@@ -43,16 +47,33 @@
   }
 
   async function refreshState(net, profileId, button) {
-    const sb = net.client();
-    const user = net.user();
-
-    if (!sb || !user || !profileId || user.id === profileId || !button) return;
+    if (!button || !profileId) return;
 
     button.disabled = true;
     button.textContent = "Checking...";
 
     try {
-      const { data, error } = await sb
+      if (
+        typeof net.client !== "function" ||
+        typeof net.user !== "function"
+      ) {
+        throw new Error("Network client methods are unavailable.");
+      }
+
+      const sb = net.client();
+      const user = net.user();
+
+      if (!sb || !user || !user.id) {
+        throw new Error("Your login session could not be verified.");
+      }
+
+      if (user.id === profileId) {
+        button.textContent = "Your Profile";
+        button.disabled = true;
+        return;
+      }
+
+      const query = sb
         .from("connections")
         .select("id,requester_id,receiver_id,status")
         .or(
@@ -60,24 +81,47 @@
         )
         .maybeSingle();
 
+      let timeoutId;
+
+      const result = await Promise.race([
+        query,
+        new Promise((_, reject) => {
+          timeoutId = setTimeout(
+            () => reject(new Error("Connection check timed out.")),
+            12000
+          );
+        })
+      ]).finally(() => clearTimeout(timeoutId));
+
+      const { data, error } = result;
+
       if (error) throw error;
 
       if (!data) {
         setButton(button, "none", profileId);
       } else if (data.status === "accepted") {
         setButton(button, "connected", profileId);
-      } else if (data.status === "pending" && data.requester_id === user.id) {
+      } else if (
+        data.status === "pending" &&
+        data.requester_id === user.id
+      ) {
         setButton(button, "outgoing", profileId);
-      } else if (data.status === "pending" && data.receiver_id === user.id) {
+      } else if (
+        data.status === "pending" &&
+        data.receiver_id === user.id
+      ) {
         setButton(button, "incoming", profileId, data.id);
       } else {
         setButton(button, "declined", profileId);
       }
     } catch (error) {
-      console.error("Could not check profile connection:", error);
-      button.textContent = "Connection unavailable";
-      
+      console.error("MarketFlow connection check failed:", error);
+
+      button.textContent = "Try Again";
+      button.disabled = false;
+      button.classList.remove("mf-orange");
       button.classList.add("mf-dark");
+      button.dataset.retryConnect = profileId;
     }
   }
 
@@ -114,15 +158,20 @@
       button.onclick = async () => {
         if (button.disabled) return;
 
-        button.disabled = true;
-
         const state = button.dataset.connect
           ? "connect"
           : button.dataset.cancelConnect
             ? "cancel"
             : button.dataset.acceptProfileRequest
               ? "accept"
-              : "";
+              : button.dataset.retryConnect
+                ? "retry"
+                : "";
+
+        if (state === "retry") {
+          await refreshState(net, profile.id, button);
+          return;
+        }
 
         try {
           if (state === "connect") {
@@ -137,9 +186,9 @@
           }
         } catch (error) {
           console.error("Profile connection action failed:", error);
-        } finally {
-          await refreshState(net, profile.id, button);
         }
+
+        await refreshState(net, profile.id, button);
       };
     }
 
@@ -169,7 +218,6 @@
 
     if (!document.getElementById(STYLE_ID)) {
       const style = document.createElement("style");
-
       style.id = STYLE_ID;
       style.textContent = `
         #mfProfileConnect {
