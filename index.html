@@ -489,7 +489,7 @@ document.addEventListener('touchend', e => {
  }
 
  // Swipe right from the left edge to open the menu
- if(!menuIsOpen && deltaX > 0 && menuTouchStartX <= 45){
+ if(!menuIsOpen && deltaX > 0){
   setMenuOpen(true);
  }
 }, {passive:true});
