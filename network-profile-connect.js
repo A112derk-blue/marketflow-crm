@@ -48,6 +48,8 @@
       if (state === "accept" || state === "disconnect") {
   button.disabled = true;
 }
+
+try {
     }
   }
 
