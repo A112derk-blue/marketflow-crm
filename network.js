@@ -321,8 +321,18 @@
       const postId=params.get("mf_post");
       const user=this.user();
       if(!postId||!user)return;
-      this.sharedPostHandled=true;
+            this.sharedPostHandled=true;
       try{
+        // Consume the shared-post link so background checks
+        // cannot reopen it after the user leaves Network.
+        const cleanUrl=new URL(window.location.href);
+        cleanUrl.searchParams.delete("mf_post");
+        window.history.replaceState(
+          window.history.state,
+          "",
+          cleanUrl.toString()
+        );
+
         if(!this.overlay)await this.open();
         this.navigationHistory=[];
         this.chatUserId=null;
