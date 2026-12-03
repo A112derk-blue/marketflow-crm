@@ -76,7 +76,7 @@
     } catch (error) {
       console.error("Could not check profile connection:", error);
       button.textContent = "Connection unavailable";
-      button.disabled = true;
+      
       button.classList.add("mf-dark");
     }
   }
