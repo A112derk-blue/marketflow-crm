@@ -557,3 +557,198 @@ body .mf-biz-toast {
     transition-duration: .01ms !important;
   }
 }
+/* ==========================================================================
+   FINAL BRAND OVERRIDES
+   Append this block to the END of marketflow-elite-design-system.css.
+   Removes legacy orange branding while preserving status colours.
+   ========================================================================== */
+
+:root {
+  --orange: var(--mfe-purple);
+  --orange2: var(--mfe-purple-soft);
+  --mf-orange: var(--mfe-purple);
+  --mf-orange-light: var(--mfe-lavender);
+  --mf-orange-soft: rgba(139,92,246,.13);
+  --dash-orange: var(--mfe-purple);
+  --dash-bg: var(--mfe-bg);
+  --dash-card: var(--mfe-surface);
+  --dash-border: var(--mfe-line);
+  --dash-muted: var(--mfe-muted);
+}
+
+/* Legacy focus states */
+#appView .field input:focus,
+#appView .field select:focus,
+#appView .field textarea:focus,
+#appView .toolbar input:focus,
+#appView .toolbar select:focus,
+.auth-card .field input:focus,
+.auth-card .field select:focus,
+.auth-card .field textarea:focus,
+.mf-network-overlay input:focus,
+.mf-network-overlay textarea:focus,
+.mf-network-overlay select:focus {
+  border-color: var(--mfe-purple-soft) !important;
+  box-shadow: 0 0 0 3px rgba(139,92,246,.14) !important;
+}
+
+/* CRM navigation and dashboard */
+#appView .nav button.active,
+#appView .nav button:hover {
+  background: rgba(139,92,246,.14) !important;
+  color: #fff !important;
+}
+#appView .nav button.active {
+  box-shadow: inset 2px 0 var(--mfe-purple-soft) !important;
+}
+#appView .nav .ico,
+#appView .eyebrow,
+#appView .hero .eyebrow,
+#appView .brand-accent {
+  color: var(--mfe-lavender) !important;
+}
+#appView .brand-mark {
+  background: linear-gradient(145deg,var(--mfe-lavender),var(--mfe-purple)) !important;
+}
+#appView .hero {
+  border-color: rgba(167,139,250,.25) !important;
+  background-image:
+    radial-gradient(ellipse at 85% 20%,rgba(139,92,246,.18),transparent 38%),
+    linear-gradient(115deg,#171322,#100e17 68%,#1b1428) !important;
+}
+#appView .hero:after {
+  background: linear-gradient(90deg,rgba(9,8,15,.98),rgba(9,8,15,.82) 52%,rgba(9,8,15,.16)) !important;
+}
+#appView .stat:before,
+#appView .stat:after {
+  background: rgba(139,92,246,.10) !important;
+}
+#appView .stat:hover,
+#appView .quick:hover {
+  border-color: rgba(167,139,250,.34) !important;
+}
+#appView .quick:hover {
+  background: linear-gradient(145deg,#211a31,#15121f) !important;
+}
+#appView .activity-item .dot,
+#appView .dot {
+  background: var(--mfe-purple-soft) !important;
+  box-shadow: 0 0 12px rgba(139,92,246,.28) !important;
+}
+
+/* CRM buttons */
+#appView .btn.primary,
+#appView button[class*="orange"],
+#appView button[class*="primary"] {
+  background: linear-gradient(135deg,#a78bfa,#7c3aed) !important;
+  color: #fff !important;
+  border-color: rgba(196,181,253,.25) !important;
+  box-shadow: 0 5px 16px rgba(124,58,237,.2) !important;
+}
+#appView .btn.ghost:hover,
+#appView button[class*="ghost"]:hover {
+  background: rgba(139,92,246,.12) !important;
+  border-color: rgba(167,139,250,.35) !important;
+}
+
+/* Network runtime styles from network.js */
+.mf-network-overlay .mf-network-title span,
+.mf-network-overlay .mf-network-status,
+.mf-network-overlay .mf-profile-label,
+.mf-network-overlay .mf-profile-share-status,
+.mf-network-overlay .mf-post-share-status,
+.mf-network-overlay .mf-message-notification strong,
+.mf-network-overlay .mf-message-notification small,
+.mf-network-overlay .mf-social-notification strong,
+.mf-network-overlay .mf-opportunity-status,
+.mf-network-overlay .mf-opportunity-dialog label,
+.mf-network-overlay .mf-opportunity-contact a,
+.mf-network-overlay .mf-comment strong,
+.mf-network-overlay .mf-post-person:hover .mf-network-profile-name,
+.mf-network-overlay a {
+  color: var(--mfe-lavender) !important;
+}
+.mf-network-overlay .mf-orange,
+.mf-network-overlay button.mf-orange,
+.mf-network-overlay .mf-network-tabs button.active,
+.mf-network-overlay .mf-profile-activity-tabs button.active,
+.mf-network-overlay .mf-profile-share-buttons .mf-share-copy,
+.mf-network-overlay .mf-post-share-buttons button.mf-post-share-copy,
+.mf-network-overlay .mf-create-post-fab,
+.mf-network-overlay .mf-network-launcher,
+.mf-network-overlay .mf-tab-unread-badge,
+.mf-network-overlay .mf-network button[class*="primary"] {
+  background: linear-gradient(135deg,#a78bfa,#7c3aed) !important;
+  color: #fff !important;
+  border-color: rgba(196,181,253,.28) !important;
+  box-shadow: 0 5px 17px rgba(124,58,237,.2) !important;
+}
+.mf-network-overlay .mf-network-tabs button.active,
+.mf-network-overlay .mf-profile-activity-tabs button.active {
+  border: 1px solid rgba(196,181,253,.28) !important;
+}
+.mf-network-overlay .mf-like-button.liked,
+.mf-network-overlay .mf-social-button.selected {
+  background: rgba(139,92,246,.18) !important;
+  color: var(--mfe-lavender) !important;
+  border-color: rgba(167,139,250,.28) !important;
+}
+.mf-network-overlay .mf-network-avatar-placeholder,
+.mf-network-overlay .mf-profile-placeholder {
+  color: var(--mfe-lavender) !important;
+}
+.mf-network-overlay .mf-chat-bubble.mine {
+  background: linear-gradient(135deg,#6842ad,#43276e) !important;
+  color: #fff !important;
+  border-color: rgba(196,181,253,.22) !important;
+}
+.mf-network-overlay .mf-opportunity-category,
+.mf-network-overlay .mf-social-notification.unread {
+  background: rgba(139,92,246,.14) !important;
+  border-color: rgba(167,139,250,.24) !important;
+  color: #d9caff !important;
+}
+.mf-network-overlay .mf-message-notification {
+  border-color: rgba(167,139,250,.3) !important;
+}
+
+/* Business marketplace actions */
+.mf-network-overlay .mf-biz-price,
+.mf-network-overlay .mf-biz-label,
+.mf-network-overlay .mf-biz-discount {
+  color: var(--mfe-lavender) !important;
+}
+.mf-network-overlay .mf-buy-now,
+.mf-network-overlay button.mf-buy-now,
+.mf-network-overlay .mf-storefront-fixed-grid button[class*="primary"],
+.mf-network-overlay .mf-storefront-fixed-grid .btn.primary {
+  background: linear-gradient(135deg,#a78bfa,#7c3aed) !important;
+  color: #fff !important;
+  border-color: rgba(196,181,253,.25) !important;
+}
+
+/* Floating controls: compact but still easy to tap */
+.mf-network-overlay .mf-create-post-fab {
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  font-size: 25px !important;
+}
+.mf-network-overlay .mf-network-launcher {
+  min-height: 40px !important;
+  padding: 10px 14px !important;
+  border-radius: 12px !important;
+  font-size: 12px !important;
+}
+.mf-network-overlay .mf-network-launcher {
+  gap: 8px !important;
+}
+
+/* Keep semantic status colours */
+#appView .pill.green { color:#8be0bd !important; }
+#appView .pill.red,
+#appView .btn.danger { color:#ffabb8 !important; }
+#appView .pill.amber { color:#f6d38e !important; }
