@@ -769,3 +769,10 @@ body .mf-biz-toast {
   color: #fff !important;
   border-color: rgba(196,181,253,.28) !important;
 }
+body > .mf-network-launcher,
+.mf-network-launcher {
+  background: linear-gradient(135deg,#a78bfa,#7c3aed) !important;
+  background-color: #7c3aed !important;
+  color: #ffffff !important;
+  box-shadow: 0 5px 17px rgba(124,58,237,.25) !important;
+}
