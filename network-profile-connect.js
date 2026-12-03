@@ -132,7 +132,57 @@
 
     return true;
   }
+  function confirmDisconnect() {
+    return new Promise((resolve) => {
+      const overlay = document.createElement("div");
+      overlay.className = "mf-disconnect-overlay";
+      overlay.innerHTML = `
+        <div class="mf-disconnect-modal" role="dialog"
+             aria-modal="true" aria-labelledby="mfDisconnectTitle">
+          <div class="mf-disconnect-icon">!</div>
+          <h3 id="mfDisconnectTitle">Disconnect connection?</h3>
+          <p>
+            Are you sure you want to disconnect from this member?
+            You can send them another connection request later.
+          </p>
+          <div class="mf-disconnect-actions">
+            <button type="button" class="mf-disconnect-cancel">
+              Keep connected
+            </button>
+            <button type="button" class="mf-disconnect-confirm">
+              Disconnect
+            </button>
+          </div>
+        </div>
+      `;
 
+      document.body.appendChild(overlay);
+      document.body.style.overflow = "hidden";
+
+      const close = (confirmed) => {
+        overlay.remove();
+        document.body.style.overflow = "";
+        document.removeEventListener("keydown", handleKey);
+        resolve(confirmed);
+      };
+
+      const handleKey = (event) => {
+        if (event.key === "Escape") close(false);
+      };
+
+      overlay.querySelector(".mf-disconnect-cancel")
+        .addEventListener("click", () => close(false));
+
+      overlay.querySelector(".mf-disconnect-confirm")
+        .addEventListener("click", () => close(true));
+
+      overlay.addEventListener("click", (event) => {
+        if (event.target === overlay) close(false);
+      });
+
+      document.addEventListener("keydown", handleKey);
+    });
+  }
   function attachButton(net, profile, isOwn) {
     if (isOwn || !profile?.id || !net.overlay) return;
 
