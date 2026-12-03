@@ -514,7 +514,8 @@ async function init(){
   weekday:'short',month:'short',day:'numeric'
  });
 
- state.sb.auth.onAuthStateChange((event,session)=>{
+ 
+state.sb.auth.onAuthStateChange((event,session)=>{
   if(event==='SIGNED_OUT'){
    state.user=null;
    state.workspace=null;
@@ -526,9 +527,9 @@ async function init(){
    showAuth();
   }else if(session?.user){
    state.user=session.user;
-   if(!state.entering)setTimeout(()=>enterApp(),0);
   }
- });
+});
+
 
  const {data,error}=await state.sb.auth.getSession();
  if(error)showAuthNotice(friendlyError(error),true);
