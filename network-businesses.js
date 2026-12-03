@@ -89,13 +89,46 @@
   }
 
   function tabs() {
-    return `
-      <div class="mf-biz-tabs">
-        <button data-biz-tab="businesses" class="${state.section === "businesses" ? "active" : ""}">Discover Businesses</button>
-        <button data-biz-tab="products" class="${state.section === "products" ? "active" : ""}">Products</button>
-        <button data-biz-tab="store" class="${state.section === "store" ? "active" : ""}">My Store</button>
-      </div>`;
-  }
+return `
+<div class="mf-biz-tabs">
+<button
+data-biz-tab="businesses"
+class="${state.section === "businesses" ? "active" : ""}"
+title="Discover Businesses"
+aria-label="Discover Businesses"
+>
+<svg class="mf-biz-tab-icon" viewBox="0 0 24 24" aria-hidden="true">
+<use href="#mfi-store"></use>
+</svg>
+<span class="mf-biz-tab-label">Discover Businesses</span>
+</button>
+
+<button  
+    data-biz-tab="products"  
+    class="${state.section === "products" ? "active" : ""}"  
+    title="Products"  
+    aria-label="Products"  
+  >  
+    <svg class="mf-biz-tab-icon" viewBox="0 0 24 24" aria-hidden="true">  
+      <use href="#mfi-package"></use>  
+    </svg>  
+    <span class="mf-biz-tab-label">Products</span>  
+  </button>  
+
+  <button  
+    data-biz-tab="store"  
+    class="${state.section === "store" ? "active" : ""}"  
+    title="My Store"  
+    aria-label="My Store"  
+  >  
+    <svg class="mf-biz-tab-icon" viewBox="0 0 24 24" aria-hidden="true">  
+      <use href="#mfi-building"></use>  
+    </svg>  
+    <span class="mf-biz-tab-label">My Store</span>  
+  </button>  
+</div>`;
+
+}
 
   function shell(body) {
     const box = content();
