@@ -405,7 +405,29 @@
       if(!this.overlay)return;
       this.selectedFile=null;
       const user=this.user();
-      const sections=["Home","Discover","Connections","My Profile","Messages","Notifications","Bookmarks","Opportunities","Businesses"];
+      const sections = [
+  "Home",
+  "Discover",
+  "Connections",
+  "My Profile",
+  "Messages",
+  "Notifications",
+  "Bookmarks",
+  "Opportunities",
+  "Businesses"
+];
+
+const sectionIconIds = {
+  "Home": "mfi-home",
+  "Discover": "mfi-globe",
+  "Connections": "mfi-users",
+  "My Profile": "mfi-user",
+  "Messages": "mfi-message",
+  "Notifications": "mfi-bell",
+  "Bookmarks": "mfi-bookmark",
+  "Opportunities": "mfi-briefcase",
+  "Businesses": "mfi-store"
+};
       this.overlay.innerHTML=`
         <div class="mf-network">
           <div class="mf-network-top">
