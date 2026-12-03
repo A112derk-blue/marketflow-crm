@@ -45,7 +45,9 @@
     } else {
       button.textContent = "Request declined";
       button.classList.add("mf-dark");
-      button.disabled = true;
+      if (state === "accept" || state === "disconnect") {
+  button.disabled = true;
+}
     }
   }
 
