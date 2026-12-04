@@ -1289,6 +1289,60 @@ function dashboardPage(){
   <div class="stat"><div class="stat-top">Pending tasks <span>✓</span></div><strong>${pending.length}</strong><div class="trend">Follow-ups to complete</div></div>
  </div>
 
+<section class="mf-market">
+  <div class="mf-market-head">
+    <div>
+      <h2>Live Crypto Market</h2>
+      <div class="mf-market-muted">Track major cryptocurrency markets</div>
+      <div id="mfMarketStatus" class="mf-market-status">Connecting to market data...</div>
+    </div>
+    <button id="mfMarketRefresh" class="mf-market-refresh">↻ Refresh</button>
+  </div>
+
+  <div class="mf-market-cards">
+    <div class="mf-market-card">
+      <small>Bitcoin · BTC</small>
+      <strong id="mfMarketBTC">Loading...</strong>
+      <small>BTC / USDT</small>
+    </div>
+    <div class="mf-market-card">
+      <small>Ethereum · ETH</small>
+      <strong id="mfMarketETH">Loading...</strong>
+      <small>ETH / USDT</small>
+    </div>
+    <div class="mf-market-card">
+      <small>TRON · TRX</small>
+      <strong id="mfMarketTRX">Loading...</strong>
+      <small>TRX / USDT</small>
+    </div>
+  </div>
+
+  <div style="margin-bottom:14px">
+    <input id="mfMarketSearch" class="mf-market-search"
+      type="search" placeholder="Search Bitcoin, Ethereum, TRON...">
+  </div>
+
+  <div class="mf-market-table-wrap">
+    <table class="mf-market-table">
+      <thead>
+        <tr>
+          <th>Asset</th>
+          <th>Price (USD)</th>
+          <th>24h change</th>
+          <th>24h volume</th>
+        </tr>
+      </thead>
+      <tbody id="mfMarketRows">
+        <tr><td colspan="4" class="mf-market-empty">Loading market data...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="mf-market-foot">
+    Market data: Binance public market data. Prices are indicative and shown in USDT.
+  </div>
+</section>
+
  <div class="grid-2">
   <div class="panel"><h3>Sales pipeline</h3><div class="chart-wrap"><canvas id="pipelineChart"></canvas></div></div>
   <div class="panel">
