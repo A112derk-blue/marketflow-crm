@@ -3,6 +3,8 @@
   "use strict";
 
   const API = "https://data-api.binance.vision/api/v3/ticker/24hr";
+  const SENTIMENT_API = "https://api.alternative.me/fng/?limit=1";
+  const FX_API = "https://api.frankfurter.dev/v2/rate/usd/ngn";
 
   const assets = [
     { symbol: "BTCUSDT", name: "Bitcoin", ticker: "BTC" },
@@ -25,6 +27,9 @@
   let timer = null;
   let loading = false;
   let lastData = [];
+
+  let sentimentLastFetch = 0;
+  let fxLastFetch = 0;
 
   function money(value) {
     const n = Number(value);
@@ -126,6 +131,77 @@
       .mf-market-refresh:disabled {
         opacity:.6;
         cursor:wait;
+      }
+
+      .mf-market-overview {
+        margin-bottom:20px;
+      }
+
+      .mf-market-overview-title {
+        font-size:14px;
+        font-weight:750;
+        margin:0 0 12px;
+      }
+
+      .mf-market-overview-grid {
+        display:grid;
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:11px;
+      }
+
+      .mf-market-overview-card {
+        background:var(--mfe-surface-2,#181522);
+        border:1px solid var(--mfe-line,rgba(196,181,253,.12));
+        border-radius:13px;
+        padding:15px;
+        min-width:0;
+      }
+
+      .mf-market-overview-label {
+        color:var(--mfe-muted,#aaa4b8);
+        font-size:11px;
+        display:flex;
+        align-items:center;
+        gap:7px;
+        margin-bottom:10px;
+      }
+
+      .mf-market-overview-value {
+        font-size:23px;
+        font-weight:800;
+        letter-spacing:-.5px;
+        overflow-wrap:anywhere;
+      }
+
+      .mf-market-overview-detail {
+        color:var(--mfe-muted,#aaa4b8);
+        font-size:10px;
+        margin-top:7px;
+        line-height:1.5;
+      }
+
+      .mf-market-source {
+        color:var(--mfe-muted,#aaa4b8);
+        font-size:10px;
+        margin-top:5px;
+      }
+
+      .mf-market-source a {
+        color:var(--mfe-purple-soft,#a78bfa);
+        text-decoration:none;
+      }
+
+      .mf-market-source a:hover {
+        text-decoration:underline;
+      }
+
+      .mf-market-fear {
+        font-size:11px;
+        font-weight:750;
+        padding:4px 8px;
+        border-radius:7px;
+        display:inline-block;
+        margin-top:7px;
       }
 
       .mf-market-cards {
@@ -294,6 +370,23 @@
           font-size:17px;
         }
 
+        .mf-market-overview-grid {
+          gap:7px;
+        }
+
+        .mf-market-overview-card {
+          padding:11px 9px;
+          border-radius:10px;
+        }
+
+        .mf-market-overview-value {
+          font-size:18px;
+        }
+
+        .mf-market-overview-label {
+          font-size:10px;
+        }
+
         .mf-market-cards {
           gap:7px;
         }
@@ -343,6 +436,10 @@
       }
 
       @media(max-width:350px) {
+        .mf-market-overview-value {
+          font-size:15px;
+        }
+
         .mf-market-card strong {
           font-size:12px;
         }
@@ -356,6 +453,86 @@
     `;
 
     document.head.appendChild(style);
+  }
+
+  function createOverview() {
+    const market = document.querySelector(".mf-market");
+
+    if (!market || document.getElementById("mfMarketOverview")) return;
+
+    const overview = document.createElement("section");
+    overview.id = "mfMarketOverview";
+    overview.className = "mf-market-overview";
+
+    overview.innerHTML = `
+      <h3 class="mf-market-overview-title">Market Overview</h3>
+
+      <div class="mf-market-overview-grid">
+
+        <div class="mf-market-overview-card">
+          <div class="mf-market-overview-label">
+            <span>💱</span> USD / NGN reference
+          </div>
+          <div class="mf-market-overview-value" id="mfOverviewFX">
+            Loading...
+          </div>
+          <div class="mf-market-overview-detail" id="mfOverviewFXDate">
+            Fetching reference exchange rate
+          </div>
+          <div class="mf-market-source">
+            Source: <a href="https://frankfurter.dev/" target="_blank" rel="noopener">Frankfurter</a>
+          </div>
+        </div>
+
+        <div class="mf-market-overview-card">
+          <div class="mf-market-overview-label">
+            <span>🧭</span> Crypto Fear & Greed
+          </div>
+          <div class="mf-market-overview-value" id="mfOverviewSentiment">
+            Loading...
+          </div>
+          <div id="mfOverviewSentimentLabel" class="mf-market-fear">
+            Fetching sentiment
+          </div>
+          <div class="mf-market-source">
+            Data by <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener">Alternative.me</a>
+          </div>
+        </div>
+
+        <div class="mf-market-overview-card">
+          <div class="mf-market-overview-label">
+            <span>📊</span> Tracked 24h volume
+          </div>
+          <div class="mf-market-overview-value" id="mfOverviewVolume">
+            Loading...
+          </div>
+          <div class="mf-market-overview-detail">
+            Combined volume of 15 tracked assets
+          </div>
+        </div>
+
+        <div class="mf-market-overview-card">
+          <div class="mf-market-overview-label">
+            <span>↗</span> Tracked market direction
+          </div>
+          <div class="mf-market-overview-value" id="mfOverviewDirection">
+            Loading...
+          </div>
+          <div class="mf-market-overview-detail" id="mfOverviewBreadth">
+            Comparing 24-hour movements
+          </div>
+        </div>
+
+      </div>
+    `;
+
+    const cards = market.querySelector(".mf-market-cards");
+
+    if (cards) {
+      market.insertBefore(overview, cards);
+    } else {
+      market.appendChild(overview);
+    }
   }
 
   function renderRows() {
@@ -443,6 +620,214 @@
     });
   }
 
+  function updateTrackedOverview() {
+    if (!lastData.length) return;
+
+    const totalVolume = lastData.reduce(
+      (sum, asset) => sum + Number(asset.volume || 0),
+      0
+    );
+
+    const rising = lastData.filter(
+      asset => Number(asset.change) > 0
+    ).length;
+
+    const falling = lastData.filter(
+      asset => Number(asset.change) < 0
+    ).length;
+
+    const unchanged = lastData.length - rising - falling;
+
+    const volumeElement = document.getElementById("mfOverviewVolume");
+    const directionElement = document.getElementById("mfOverviewDirection");
+    const breadthElement = document.getElementById("mfOverviewBreadth");
+
+    if (volumeElement) {
+      volumeElement.textContent = compact(totalVolume);
+    }
+
+    if (directionElement) {
+      if (rising > falling) {
+        directionElement.textContent = "Mostly positive";
+        directionElement.className =
+          "mf-market-overview-value mf-market-up";
+      } else if (falling > rising) {
+        directionElement.textContent = "Mostly negative";
+        directionElement.className =
+          "mf-market-overview-value mf-market-down";
+      } else {
+        directionElement.textContent = "Mixed market";
+        directionElement.className =
+          "mf-market-overview-value mf-market-neutral";
+      }
+    }
+
+    if (breadthElement) {
+      breadthElement.textContent =
+        rising + " rising · " +
+        falling + " falling · " +
+        unchanged + " unchanged";
+    }
+  }
+
+  async function refreshSentiment(force) {
+    const now = Date.now();
+
+    if (!force && now - sentimentLastFetch < 300000) return;
+
+    try {
+      const response = await fetch(SENTIMENT_API, {
+        cache: "no-store"
+      });
+
+      if (!response.ok) {
+        throw new Error("Sentiment request failed");
+      }
+
+      const result = await response.json();
+      const reading = result?.data?.[0];
+
+      if (!reading) {
+        throw new Error("No sentiment reading returned");
+      }
+
+      const value = Number(reading.value);
+
+      if (!Number.isFinite(value)) {
+        throw new Error("Invalid sentiment value");
+      }
+
+      const valueElement =
+        document.getElementById("mfOverviewSentiment");
+
+      const labelElement =
+        document.getElementById("mfOverviewSentimentLabel");
+
+      if (valueElement) {
+        valueElement.textContent = value + " / 100";
+      }
+
+      let label = reading.value_classification || "Unavailable";
+      let color = "var(--mfe-muted,#aaa4b8)";
+      let background = "rgba(170,164,184,.10)";
+
+      if (value <= 24) {
+        color = "#fb7185";
+        background = "rgba(251,113,133,.12)";
+      } else if (value <= 44) {
+        color = "#f59e0b";
+        background = "rgba(245,158,11,.12)";
+      } else if (value <= 55) {
+        color = "#a78bfa";
+        background = "rgba(167,139,250,.12)";
+      } else if (value <= 74) {
+        color = "#43c99a";
+        background = "rgba(67,201,154,.12)";
+      } else {
+        color = "#36c98b";
+        background = "rgba(54,201,139,.15)";
+      }
+
+      if (labelElement) {
+        labelElement.textContent = label;
+        labelElement.style.color = color;
+        labelElement.style.background = background;
+      }
+
+      sentimentLastFetch = now;
+
+    } catch (error) {
+      console.warn("MarketFlow sentiment:", error);
+
+      const valueElement =
+        document.getElementById("mfOverviewSentiment");
+
+      const labelElement =
+        document.getElementById("mfOverviewSentimentLabel");
+
+      if (valueElement && valueElement.textContent === "Loading...") {
+        valueElement.textContent = "Unavailable";
+      }
+
+      if (labelElement && labelElement.textContent === "Fetching sentiment") {
+        labelElement.textContent = "Could not load sentiment";
+      }
+    }
+  }
+
+  async function refreshFX(force) {
+    const now = Date.now();
+
+    if (!force && now - fxLastFetch < 1800000) return;
+
+    try {
+      const response = await fetch(FX_API, {
+        cache: "no-store"
+      });
+
+      if (!response.ok) {
+        throw new Error("Exchange rate request failed");
+      }
+
+      const result = await response.json();
+      const rate = Number(result.rate);
+
+      if (!Number.isFinite(rate) || rate <= 0) {
+        throw new Error("Invalid exchange rate");
+      }
+
+      const valueElement =
+        document.getElementById("mfOverviewFX");
+
+      const dateElement =
+        document.getElementById("mfOverviewFXDate");
+
+      if (valueElement) {
+        valueElement.textContent =
+          "₦" + rate.toLocaleString("en-NG", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+          });
+      }
+
+      if (dateElement) {
+        dateElement.textContent =
+          "Reference rate · " + (result.date || "Latest available") +
+          " · Not a parallel-market quote";
+      }
+
+      fxLastFetch = now;
+
+    } catch (error) {
+      console.warn("MarketFlow USD/NGN:", error);
+
+      const valueElement =
+        document.getElementById("mfOverviewFX");
+
+      const dateElement =
+        document.getElementById("mfOverviewFXDate");
+
+      if (valueElement && valueElement.textContent === "Loading...") {
+        valueElement.textContent = "Unavailable";
+      }
+
+      if (dateElement && dateElement.textContent.includes("Fetching")) {
+        dateElement.textContent = "Reference rate temporarily unavailable";
+      }
+    }
+  }
+
+  async function refreshOverview(force) {
+    updateTrackedOverview();
+
+    await Promise.all([
+      refreshSentiment(Boolean(force)),
+      refreshFX(Boolean(force))
+    ]);
+
+    updateTrackedOverview();
+  }
+
   async function refresh() {
     if (loading) return;
 
@@ -510,12 +895,15 @@
 
       renderRows();
       updateCards();
+      updateTrackedOverview();
 
       const now = new Date().toLocaleTimeString();
 
       if (status) {
         status.textContent = "● Live data updated at " + now;
       }
+
+      refreshOverview(false);
 
     } catch (error) {
       console.error("MarketFlow live market:", error);
@@ -543,6 +931,7 @@
 
   function start() {
     injectStyles();
+    createOverview();
 
     if (timer) {
       clearInterval(timer);
@@ -562,6 +951,7 @@
     }
 
     refresh();
+    refreshOverview(false);
 
     timer = setInterval(refresh, 60000);
   }
