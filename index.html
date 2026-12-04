@@ -1241,7 +1241,12 @@ function render(){
 
  $('pageContent').innerHTML=(pages[state.page]||dashboardPage)();
 
- if(state.page==='dashboard')drawChart();
+ if(state.page==='dashboard'){
+ drawChart();
+ window.MarketFlowLiveMarket?.start();
+}else{
+ window.MarketFlowLiveMarket?.stop();
+}
 
  if(state.page==='settings'){
   const form=$('supportRequestForm');
