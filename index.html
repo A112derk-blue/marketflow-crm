@@ -496,13 +496,9 @@ async function init(){
 
   const menuIsOpen = $('sidebar').classList.contains('open');
 
-  if(deltaX < 0){
-   if(menuIsOpen){
-    setMenuOpen(false);
-   }else if(state.page !== 'dashboard'){
-    go('dashboard');
-   }
-  }
+  if(deltaX < 0 && menuIsOpen){
+ setMenuOpen(false);
+}
 
   if(deltaX > 0 && !menuIsOpen && state.page === 'dashboard'){
    setMenuOpen(true);
