@@ -1080,35 +1080,38 @@ async function enterApp(){
     showOnboarding();
     return;
    }
-
-   if(state.user.user_metadata?.mf_onboarding_complete!==true){
-    renderBusinessOnboarding();
-    showOnboarding();
-    return;
-   }
-
-   await openMarketFlowNetwork();
-   return;
   }
 
   if(state.user.user_metadata?.mf_onboarding_complete!==true){
-   renderPersonalOnboarding();
+   if(state.accountType==='business'){
+    renderBusinessOnboarding();
+   }else{
+    renderPersonalOnboarding();
+   }
    showOnboarding();
    return;
   }
 
+  if(window.MarketFlowNetwork?.close){
+   window.MarketFlowNetwork.close(false);
+  }
+
   await loadWorkspaces();
 
+  $('authView').classList.add('hidden');
+  $('onboardingView').classList.add('hidden');
+  $('appView').classList.remove('hidden');
+
   if(state.workspace){
-   $('appView').classList.remove('hidden');
    await loadWorkspace();
    render();
   }else{
-   await openMarketFlowNetwork();
+   renderWorkspaceEmpty();
   }
 
  }catch(e){
   toast(friendlyError(e),true);
+
   if(!$('onboardingView').classList.contains('hidden')){
    const notice=$('onboardingNotice');
    if(notice)notice.innerHTML=`<div class="notice error">${esc(friendlyError(e))}</div>`;
