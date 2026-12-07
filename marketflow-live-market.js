@@ -2,28 +2,29 @@
 (function () {
   "use strict";
 
-  const API = "https://data-api.binance.vision/api/v3/ticker/24hr";
   const SENTIMENT_API = "https://api.alternative.me/fng/?limit=1";
   const FX_API = "https://api.frankfurter.dev/v2/rate/usd/ngn";
   const GLOBAL_API = "https://api.coinlore.net/api/global/";
 
-  const assets = [
-    { symbol: "BTCUSDT", name: "Bitcoin", ticker: "BTC" },
-    { symbol: "ETHUSDT", name: "Ethereum", ticker: "ETH" },
-    { symbol: "BNBUSDT", name: "BNB", ticker: "BNB" },
-    { symbol: "SOLUSDT", name: "Solana", ticker: "SOL" },
-    { symbol: "XRPUSDT", name: "XRP", ticker: "XRP" },
-    { symbol: "TRXUSDT", name: "TRON", ticker: "TRX" },
-    { symbol: "DOGEUSDT", name: "Dogecoin", ticker: "DOGE" },
-    { symbol: "ADAUSDT", name: "Cardano", ticker: "ADA" },
-    { symbol: "LINKUSDT", name: "Chainlink", ticker: "LINK" },
-    { symbol: "AVAXUSDT", name: "Avalanche", ticker: "AVAX" },
-    { symbol: "LTCUSDT", name: "Litecoin", ticker: "LTC" },
-    { symbol: "BCHUSDT", name: "Bitcoin Cash", ticker: "BCH" },
-    { symbol: "DOTUSDT", name: "Polkadot", ticker: "DOT" },
-    { symbol: "UNIUSDT", name: "Uniswap", ticker: "UNI" },
-    { symbol: "ATOMUSDT", name: "Cosmos", ticker: "ATOM" }
-  ];
+  const COINGECKO_FUNCTION = "coingecko-market";
+
+  const tickerMap = {
+    bitcoin: "BTC",
+    ethereum: "ETH",
+    binancecoin: "BNB",
+    solana: "SOL",
+    ripple: "XRP",
+    tron: "TRX",
+    dogecoin: "DOGE",
+    cardano: "ADA",
+    chainlink: "LINK",
+    "avalanche-2": "AVAX",
+    litecoin: "LTC",
+    "bitcoin-cash": "BCH",
+    polkadot: "DOT",
+    uniswap: "UNI",
+    cosmos: "ATOM"
+  };
 
   let timer = null;
   let loading = false;
@@ -694,73 +695,103 @@
     const button = document.getElementById("mfMarketRefresh");
     const status = document.getElementById("mfMarketStatus");
 
+    let timeoutId = null;
+
     if (button) {
       button.disabled = true;
       button.textContent = "Updating...";
     }
 
-    if (status) status.textContent = "Updating market data...";
+    if (status) {
+      status.textContent = "Connecting to CoinGecko...";
+    }
 
     try {
-      const symbols = assets.map(asset => asset.symbol);
-      const url = API + "?symbols=" +
-        encodeURIComponent(JSON.stringify(symbols));
+      const client = window.MarketFlowSupabaseClient;
 
-      const response = await fetch(url, {
-        method: "GET",
-        cache: "no-store"
+      if (!client) {
+        throw new Error("Supabase client is not available.");
+      }
+
+      const request = client.functions.invoke(COINGECKO_FUNCTION);
+
+      const timeout = new Promise((resolve, reject) => {
+        timeoutId = setTimeout(() => {
+          reject(new Error("Market data request timed out."));
+        }, 20000);
       });
 
-      if (!response.ok) {
-        throw new Error("Market data request failed (" + response.status + ")");
+      const { data, error } = await Promise.race([
+        request,
+        timeout
+      ]);
+
+      if (error) {
+        throw error;
       }
 
-      const result = await response.json();
-      if (!Array.isArray(result)) {
-        throw new Error("Unexpected market data response");
+      if (!data || !Array.isArray(data.markets)) {
+        throw new Error(
+          data?.error || "CoinGecko returned an unexpected response."
+        );
       }
 
-      lastData = assets.map(asset => {
-        const row = result.find(item => item.symbol === asset.symbol);
-        if (!row) return null;
+      lastData = data.markets.map(coin => {
+        const ticker = tickerMap[coin.id];
+
+        if (!ticker) return null;
 
         return {
-          name: asset.name,
-          ticker: asset.ticker,
-          price: Number(row.lastPrice),
-          change: Number(row.priceChangePercent),
-          volume: Number(row.quoteVolume)
+          name: coin.name,
+          ticker: ticker,
+          price: Number(coin.current_price),
+          change: Number(coin.price_change_percentage_24h),
+          volume: Number(coin.total_volume || 0)
         };
-      }).filter(item =>
-        item &&
-        Number.isFinite(item.price) &&
-        Number.isFinite(item.change)
+      }).filter(coin =>
+        coin &&
+        Number.isFinite(coin.price) &&
+        Number.isFinite(coin.change)
       );
+
+      if (!lastData.length) {
+        throw new Error("No valid cryptocurrency prices were returned.");
+      }
 
       renderRows();
       updateCards();
       updateTrackedOverview();
 
       const now = new Date().toLocaleTimeString();
-      if (status) status.textContent = "● Live data updated at " + now;
+
+      if (status) {
+        status.textContent =
+          "● CoinGecko live data updated at " + now;
+      }
 
       refreshOverview(false);
 
     } catch (error) {
-      console.error("MarketFlow live market:", error);
+      console.error("MarketFlow CoinGecko:", error);
 
       if (status) {
         status.textContent = lastData.length
-          ? "Could not refresh. Showing the last successful update."
-          : "Market data is temporarily unavailable. Please try again.";
+          ? "Refresh failed. Showing the last successful update."
+          : "Market data unavailable. Tap Refresh to try again.";
       }
 
       if (!lastData.length && body) {
         body.innerHTML =
-          '<tr><td colspan="4" class="mf-market-empty">Market data is temporarily unavailable.</td></tr>';
+          '<tr><td colspan="4" class="mf-market-empty">' +
+          'Market data is temporarily unavailable.' +
+          '</td></tr>';
       }
 
     } finally {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+
       loading = false;
 
       if (button) {
