@@ -1,0 +1,184 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0c0a13">
+<meta name="description" content="Explore MarketFlow Elite — business management, networking, marketplace and market insights.">
+<title>Explore MarketFlow Elite</title>
+<style>
+:root{color-scheme:dark;--bg:#0c0a13;--surface:#151220;--line:rgba(196,181,253,.16);--purple:#8b5cf6;--lav:#c4b5fd;--white:#fff;--muted:#aaa4b8}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(ellipse at 50% -12%,rgba(139,92,246,.19),transparent 42%),var(--bg);color:var(--white);font:15px Inter,system-ui,-apple-system,"Segoe UI",Arial}
+a{color:inherit;text-decoration:none}
+.wrap{width:min(1120px,calc(100% - 36px));margin:auto}
+.nav{height:72px;display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid var(--line)}
+.logo img{width:170px;max-height:48px;object-fit:contain}
+.navlinks,.actions{display:flex;align-items:center;gap:18px}
+.navlinks{color:#c8c2d3;font-size:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:10px 16px;border-radius:9px;border:1px solid var(--line);font-size:13px;font-weight:750}
+.btn.primary{background:linear-gradient(135deg,#a78bfa,#7c3aed);border-color:#a78bfa;color:#fff;box-shadow:0 8px 25px #7c3aed33}
+.btn.ghost{background:#ffffff08}
+.hero{padding:76px 0 52px;display:grid;grid-template-columns:1.1fr .9fr;gap:35px;align-items:center}
+.eyebrow{color:var(--lav);font-size:11px;font-weight:850;letter-spacing:1.4px;text-transform:uppercase}
+.hero h1{font-size:clamp(38px,6vw,64px);line-height:1.02;letter-spacing:-2.7px;margin:15px 0}
+.hero h1 span{color:var(--lav)}
+.hero p{max-width:590px;color:#c4bdcf;font-size:16px;line-height:1.75;margin:0 0 23px}
+.hero-actions,.trust{display:flex;flex-wrap:wrap;gap:10px}
+.trust{margin-top:22px}
+.trust span{padding:7px 10px;border:1px solid var(--line);border-radius:99px;color:#c8c2d3;font-size:11px}
+.hero-art{min-height:310px;border:1px solid var(--line);border-radius:22px;overflow:hidden;background:linear-gradient(145deg,#211936aa,#100d19dd),url("assets/marketflow-team.png") center/cover;display:flex;align-items:flex-end;padding:20px}
+.art-card{width:100%;padding:17px;border:1px solid #c4b5fd35;border-radius:14px;background:#100d19df}
+.art-card small{color:var(--lav)}
+.art-card strong{display:block;font-size:21px;margin:7px 0}
+.art-card p{font-size:12px;margin:0;color:var(--muted)}
+.section{padding:54px 0}
+.section-head{max-width:650px;margin-bottom:23px}
+.section-head h2{font-size:clamp(25px,4vw,36px);letter-spacing:-1.2px;margin:9px 0}
+.section-head p{color:var(--muted);line-height:1.7;margin:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.feature{padding:21px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#1a1626,#12101a);min-height:180px}
+.icon{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:#8b5cf626;color:var(--lav);font-size:19px;margin-bottom:14px}
+.feature h3{font-size:17px;margin:0 0 8px}
+.feature p{color:var(--muted);font-size:13px;line-height:1.65;margin:0}
+.tag{display:inline-block;margin-top:14px;color:var(--lav);font-size:11px;font-weight:750}
+.market{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.market-panel{padding:20px;border:1px solid var(--line);border-radius:15px;background:var(--surface)}
+.market-panel h3{margin:0 0 6px;font-size:16px}
+.market-panel>p{margin:0 0 16px;color:var(--muted);font-size:12px;line-height:1.5}
+.coin{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--line);font-size:13px}
+.coin span:last-child{color:#c9c1d8}
+.demo-note{font-size:11px!important;color:#e7c98d!important;margin-top:12px!important}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+.step{padding:18px;border-radius:14px;border:1px solid var(--line);background:#ffffff05}
+.step b{color:var(--lav);font-size:12px}
+.step h3{font-size:15px;margin:10px 0 6px}
+.step p{color:var(--muted);font-size:12px;line-height:1.6;margin:0}
+.cta{margin:44px 0 60px;padding:35px;border:1px solid #a78bfa40;border-radius:20px;background:radial-gradient(ellipse at 85% 0%,#8b5cf633,transparent 48%),linear-gradient(145deg,#1d1730,#12101a);display:flex;align-items:center;justify-content:space-between;gap:20px}
+.cta h2{font-size:clamp(23px,4vw,34px);margin:0 0 8px}
+.cta p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
+.footer{border-top:1px solid var(--line);padding:23px 0 30px;color:var(--muted);font-size:11px;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
+.footer a{color:var(--lav)}
+@media(max-width:760px){
+.nav{height:64px}.navlinks{display:none}.logo img{width:145px}
+.hero{grid-template-columns:1fr;padding:52px 0 35px;gap:24px}
+.hero-art{min-height:220px}.grid,.market{grid-template-columns:1fr}
+.steps{grid-template-columns:1fr}.cta{align-items:flex-start;flex-direction:column;padding:25px}
+.section{padding:40px 0}.hero h1{letter-spacing:-1.8px}
+.wrap{width:min(100% - 28px,1120px)}
+}
+</style>
+</head>
+<body>
+<header class="wrap nav">
+ <a class="logo" href="explore.html">
+  <img src="assets/marketflow-logo.png" alt="MarketFlow Elite" onerror="this.outerHTML='<strong>MarketFlow Elite</strong>'">
+ </a>
+ <nav class="navlinks">
+  <a href="#platform">Platform</a>
+  <a href="#markets">Market overview</a>
+  <a href="#how">How it works</a>
+ </nav>
+ <div class="actions">
+  <a class="btn ghost" href="index.html">Sign in</a>
+  <a class="btn primary" href="index.html">Get started</a>
+ </div>
+</header>
+<main>
+<section class="wrap hero">
+ <div>
+  <div class="eyebrow">One platform. More ways to grow.</div>
+  <h1>Build your business.<br><span>Grow your network.</span></h1>
+  <p>MarketFlow Elite brings business management, professional connections, online storefronts and market insights together in one connected workspace.</p>
+  <div class="hero-actions">
+   <a class="btn primary" href="index.html">Create your free account</a>
+   <a class="btn ghost" href="#platform">Explore the platform ↓</a>
+  </div>
+  <div class="trust">
+   <span>Business CRM</span><span>Professional network</span><span>Marketplace</span><span>Market insights</span>
+  </div>
+ </div>
+ <div class="hero-art">
+  <div class="art-card">
+   <small>MARKETFLOW ELITE</small>
+   <strong>Grow Smarter. Sell Faster.</strong>
+   <p>Tools and connections to help turn your next idea into progress.</p>
+  </div>
+ </div>
+</section>
+<section class="wrap section" id="platform">
+ <div class="section-head">
+  <div class="eyebrow">Explore MarketFlow</div>
+  <h2>Everything your next chapter needs.</h2>
+  <p>Take a look around. These public previews explain what each part of MarketFlow is designed to help you do. Your private workspace and personal account information stay protected.</p>
+ </div>
+ <div class="grid">
+  <article class="feature">
+   <div class="icon">▦</div><h3>Business CRM</h3>
+   <p>Organise customer relationships, follow sales opportunities, manage tasks and keep your business activity in one place.</p>
+   <span class="tag">Customers · Deals · Tasks · Reports</span>
+  </article>
+  <article class="feature">
+   <div class="icon">◎</div><h3>MarketFlow Network</h3>
+   <p>Connect with entrepreneurs, students and professionals. Discover people, share ideas and build meaningful business relationships.</p>
+   <span class="tag">Feed · Discover · Connections · Opportunities</span>
+  </article>
+  <article class="feature">
+   <div class="icon">▤</div><h3>Businesses & Marketplace</h3>
+   <p>Explore business profiles and product storefronts. Give your business a place to be discovered and make it easier for customers to find what you offer.</p>
+   <span class="tag">Business profiles · Stores · Products</span>
+  </article>
+  <article class="feature">
+   <div class="icon">⌁</div><h3>Live Market Centre</h3>
+   <p>Follow cryptocurrency market movements, compare major assets and review market-wide indicators from your dashboard.</p>
+   <span class="tag">Crypto prices · Trends · Market overview</span>
+  </article>
+ </div>
+</section>
+<section class="wrap section" id="markets">
+ <div class="section-head">
+  <div class="eyebrow">Market centre preview</div>
+  <h2>Stay informed about the market.</h2>
+  <p>MarketFlow's market centre is designed to bring key market information into one convenient dashboard.</p>
+ </div>
+ <div class="market">
+  <div class="market-panel">
+   <h3>Digital assets</h3><p>Examples of assets supported in the MarketFlow market experience.</p>
+   <div class="coin"><strong>₿ Bitcoin</strong><span>BTC</span></div>
+   <div class="coin"><strong>Ξ Ethereum</strong><span>ETH</span></div>
+   <div class="coin"><strong>◎ Solana</strong><span>SOL</span></div>
+   <div class="coin"><strong>✕ XRP</strong><span>XRP</span></div>
+   <p class="demo-note">Preview only — these are asset names, not live prices or investment recommendations.</p>
+  </div>
+  <div class="market-panel">
+   <h3>More than prices</h3><p>Market insights can help you see the bigger picture.</p>
+   <div class="coin"><strong>24-hour movement</strong><span>Price changes</span></div>
+   <div class="coin"><strong>Market capitalisation</strong><span>Market size</span></div>
+   <div class="coin"><strong>Trading volume</strong><span>Market activity</span></div>
+   <div class="coin"><strong>Global indicators</strong><span>Market overview</span></div>
+   <p class="demo-note">Sign in to access the live market dashboard and current data.</p>
+  </div>
+ </div>
+</section>
+<section class="wrap section" id="how">
+ <div class="section-head"><div class="eyebrow">Getting started</div><h2>Your journey starts in three steps.</h2></div>
+ <div class="steps">
+  <article class="step"><b>01 / JOIN</b><h3>Create your account</h3><p>Choose a personal or business account and complete the setup that applies to you.</p></article>
+  <article class="step"><b>02 / BUILD</b><h3>Set up your space</h3><p>Organise your business, discover the network and make use of the tools available to your account.</p></article>
+  <article class="step"><b>03 / GROW</b><h3>Make progress</h3><p>Manage relationships, connect with people and showcase your business through MarketFlow.</p></article>
+ </div>
+</section>
+<section class="wrap cta">
+ <div><h2>Ready to move your ideas forward?</h2><p>Join MarketFlow Elite and bring your business tools and professional network together.</p></div>
+ <a class="btn primary" href="index.html">Enter MarketFlow</a>
+</section>
+</main>
+<footer class="wrap footer">
+ <span>© <span id="year"></span> MarketFlow Elite. Grow Smarter. Sell Faster.</span>
+ <span>Already have an account? <a href="index.html">Sign in</a></span>
+</footer>
+<script>document.getElementById('year').textContent=new Date().getFullYear();</script>
+</body>
+</html>
