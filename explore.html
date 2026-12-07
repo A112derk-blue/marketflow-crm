@@ -39,11 +39,12 @@ a{color:inherit;text-decoration:none}
 .section-head h2{font-size:clamp(25px,4vw,36px);letter-spacing:-1.2px;margin:9px 0}
 .section-head p{color:var(--muted);line-height:1.7;margin:0}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.feature{padding:21px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#1a1626,#12101a);min-height:180px}
+.feature{padding:21px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#1a1626,#12101a);min-height:190px}
 .icon{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:#8b5cf626;color:var(--lav);font-size:19px;margin-bottom:14px}
 .feature h3{font-size:17px;margin:0 0 8px}
 .feature p{color:var(--muted);font-size:13px;line-height:1.65;margin:0}
 .tag{display:inline-block;margin-top:14px;color:var(--lav);font-size:11px;font-weight:750}
+.feature-action{display:inline-flex;margin-top:17px;padding:9px 12px;border:1px solid #a78bfa55;border-radius:8px;color:#d8ccff;font-size:12px;font-weight:800}
 .market{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .market-panel{padding:20px;border:1px solid var(--line);border-radius:15px;background:var(--surface)}
 .market-panel h3{margin:0 0 6px;font-size:16px}
@@ -83,9 +84,10 @@ a{color:inherit;text-decoration:none}
  </nav>
  <div class="actions">
   <a class="btn ghost" href="index.html">Sign in</a>
-  <a class="btn primary" href="index.html">Get started</a>
+  <a class="btn primary" href="index.html?signup=1">Get started</a>
  </div>
 </header>
+
 <main>
 <section class="wrap hero">
  <div>
@@ -93,7 +95,7 @@ a{color:inherit;text-decoration:none}
   <h1>Build your business.<br><span>Grow your network.</span></h1>
   <p>MarketFlow Elite brings business management, professional connections, online storefronts and market insights together in one connected workspace.</p>
   <div class="hero-actions">
-   <a class="btn primary" href="index.html">Create your free account</a>
+   <a class="btn primary" href="index.html?signup=1">Create your free account</a>
    <a class="btn ghost" href="#platform">Explore the platform ↓</a>
   </div>
   <div class="trust">
@@ -108,6 +110,7 @@ a{color:inherit;text-decoration:none}
   </div>
  </div>
 </section>
+
 <section class="wrap section" id="platform">
  <div class="section-head">
   <div class="eyebrow">Explore MarketFlow</div>
@@ -116,27 +119,36 @@ a{color:inherit;text-decoration:none}
  </div>
  <div class="grid">
   <article class="feature">
-   <div class="icon">▦</div><h3>Business CRM</h3>
+   <div class="icon">▦</div>
+   <h3>Business CRM</h3>
    <p>Organise customer relationships, follow sales opportunities, manage tasks and keep your business activity in one place.</p>
-   <span class="tag">Customers · Deals · Tasks · Reports</span>
+   <span class="tag">Customers · Deals · Tasks · Reports</span><br>
+   <a class="feature-action" data-protected-action href="index.html?signup=1">Open CRM tools →</a>
   </article>
   <article class="feature">
-   <div class="icon">◎</div><h3>MarketFlow Network</h3>
+   <div class="icon">◎</div>
+   <h3>MarketFlow Network</h3>
    <p>Connect with entrepreneurs, students and professionals. Discover people, share ideas and build meaningful business relationships.</p>
-   <span class="tag">Feed · Discover · Connections · Opportunities</span>
+   <span class="tag">Feed · Discover · Connections · Opportunities</span><br>
+   <a class="feature-action" data-protected-action href="index.html?signup=1">Explore the network →</a>
   </article>
   <article class="feature">
-   <div class="icon">▤</div><h3>Businesses & Marketplace</h3>
+   <div class="icon">▤</div>
+   <h3>Businesses & Marketplace</h3>
    <p>Explore business profiles and product storefronts. Give your business a place to be discovered and make it easier for customers to find what you offer.</p>
-   <span class="tag">Business profiles · Stores · Products</span>
+   <span class="tag">Business profiles · Stores · Products</span><br>
+   <a class="feature-action" data-protected-action href="index.html?signup=1">Access marketplace →</a>
   </article>
   <article class="feature">
-   <div class="icon">⌁</div><h3>Live Market Centre</h3>
+   <div class="icon">⌁</div>
+   <h3>Live Market Centre</h3>
    <p>Follow cryptocurrency market movements, compare major assets and review market-wide indicators from your dashboard.</p>
-   <span class="tag">Crypto prices · Trends · Market overview</span>
+   <span class="tag">Crypto prices · Trends · Market overview</span><br>
+   <a class="feature-action" data-protected-action href="index.html?signup=1">Open market centre →</a>
   </article>
  </div>
 </section>
+
 <section class="wrap section" id="markets">
  <div class="section-head">
   <div class="eyebrow">Market centre preview</div>
@@ -162,6 +174,7 @@ a{color:inherit;text-decoration:none}
   </div>
  </div>
 </section>
+
 <section class="wrap section" id="how">
  <div class="section-head"><div class="eyebrow">Getting started</div><h2>Your journey starts in three steps.</h2></div>
  <div class="steps">
@@ -170,15 +183,19 @@ a{color:inherit;text-decoration:none}
   <article class="step"><b>03 / GROW</b><h3>Make progress</h3><p>Manage relationships, connect with people and showcase your business through MarketFlow.</p></article>
  </div>
 </section>
+
 <section class="wrap cta">
  <div><h2>Ready to move your ideas forward?</h2><p>Join MarketFlow Elite and bring your business tools and professional network together.</p></div>
- <a class="btn primary" href="index.html">Enter MarketFlow</a>
+ <a class="btn primary" href="index.html?signup=1">Create your account</a>
 </section>
 </main>
+
 <footer class="wrap footer">
  <span>© <span id="year"></span> MarketFlow Elite. Grow Smarter. Sell Faster.</span>
  <span>Already have an account? <a href="index.html">Sign in</a></span>
 </footer>
-<script>document.getElementById('year').textContent=new Date().getFullYear();</script>
+<script>
+document.getElementById('year').textContent=new Date().getFullYear();
+</script>
 </body>
 </html>
