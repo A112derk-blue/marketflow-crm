@@ -713,7 +713,10 @@
         throw new Error("Supabase client is not available.");
       }
 
-      const request = client.functions.invoke(COINGECKO_FUNCTION);
+      // Corrected: request the GET method accepted by the Edge Function.
+      const request = client.functions.invoke(COINGECKO_FUNCTION, {
+        method: "GET"
+      });
 
       const timeout = new Promise((resolve, reject) => {
         timeoutId = setTimeout(() => {
