@@ -434,7 +434,7 @@ async function init(){
  state.sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
   auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
  });
-
+window.MarketFlowSupabaseClient = state.sb;
  $('authForm').addEventListener('submit',authSubmit);
  $('toggleAuth').onclick=toggleAuth;
  $('forgotBtn').onclick=forgotPassword;
