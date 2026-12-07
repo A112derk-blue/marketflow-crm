@@ -5,7 +5,6 @@
   const SENTIMENT_API = "https://api.alternative.me/fng/?limit=1";
   const FX_API = "https://api.frankfurter.dev/v2/rate/usd/ngn";
   const GLOBAL_API = "https://api.coinlore.net/api/global/";
-
   const COINGECKO_FUNCTION = "coingecko-market";
 
   const tickerMap = {
@@ -92,6 +91,7 @@
       }
       .mf-market-status {
         color:var(--mfe-success,#43c99a);font-size:11px;
+        overflow-wrap:anywhere;
       }
       .mf-market-refresh {
         background:linear-gradient(135deg,#8b5cf6,#7041d5);
@@ -696,6 +696,7 @@
     const status = document.getElementById("mfMarketStatus");
 
     let timeoutId = null;
+    let controller = null;
 
     if (button) {
       button.disabled = true;
@@ -703,63 +704,122 @@
     }
 
     if (status) {
-      status.textContent = "Connecting to CoinGecko...";
+      status.textContent = "Authenticating market data request...";
     }
 
     try {
       const client = window.MarketFlowSupabaseClient;
 
-      if (!client) {
-        throw new Error("Supabase client is not available.");
+      if (
+        !client ||
+        !client.auth ||
+        !client.supabaseUrl ||
+        !client.supabaseKey
+      ) {
+        throw new Error(
+          "MarketFlow Supabase client is not ready. Reload the page and try again."
+        );
       }
 
-      // Corrected: request the GET method accepted by the Edge Function.
-      const request = client.functions.invoke(COINGECKO_FUNCTION, {
-        method: "GET"
+      const { data: authData, error: authError } =
+        await client.auth.getSession();
+
+      if (authError) {
+        throw new Error(
+          "Could not verify your MarketFlow session: " + authError.message
+        );
+      }
+
+      const accessToken = authData?.session?.access_token;
+
+      if (!accessToken) {
+        throw new Error(
+          "Your session has expired. Sign out, sign in again, then refresh market data."
+        );
+      }
+
+      controller = new AbortController();
+
+      timeoutId = setTimeout(() => {
+        controller.abort();
+      }, 20000);
+
+      const functionUrl =
+        client.supabaseUrl.replace(/\/$/, "") +
+        "/functions/v1/" + encodeURIComponent(COINGECKO_FUNCTION);
+
+      const response = await fetch(functionUrl, {
+        method: "GET",
+        headers: {
+          "apikey": client.supabaseKey,
+          "Authorization": "Bearer " + accessToken,
+          "Accept": "application/json"
+        },
+        cache: "no-store",
+        signal: controller.signal
       });
 
-      const timeout = new Promise((resolve, reject) => {
-        timeoutId = setTimeout(() => {
-          reject(new Error("Market data request timed out."));
-        }, 20000);
-      });
+      const responseText = await response.text();
+      let data = null;
 
-      const { data, error } = await Promise.race([
-        request,
-        timeout
-      ]);
+      try {
+        data = responseText ? JSON.parse(responseText) : null;
+      } catch (_) {
+        throw new Error(
+          "Supabase returned a non-JSON response (HTTP " +
+          response.status + "). Check the Edge Function deployment."
+        );
+      }
 
-      if (error) {
-        throw error;
+      if (!response.ok) {
+        const serverMessage =
+          data?.error ||
+          data?.message ||
+          data?.msg ||
+          response.statusText ||
+          "Unknown server error";
+
+        throw new Error(
+          "CoinGecko function returned HTTP " +
+          response.status + ": " + serverMessage
+        );
       }
 
       if (!data || !Array.isArray(data.markets)) {
         throw new Error(
-          data?.error || "CoinGecko returned an unexpected response."
+          data?.error ||
+          "The Edge Function responded, but its markets list is missing."
         );
       }
 
-      lastData = data.markets.map(coin => {
+      const parsedAssets = data.markets.map(coin => {
         const ticker = tickerMap[coin.id];
 
         if (!ticker) return null;
 
+        const price = Number(coin.current_price);
+        const change = Number(coin.price_change_percentage_24h);
+
+        if (!Number.isFinite(price) || !Number.isFinite(change)) {
+          return null;
+        }
+
         return {
-          name: coin.name,
-          ticker: ticker,
-          price: Number(coin.current_price),
-          change: Number(coin.price_change_percentage_24h),
+          name: String(coin.name || ticker),
+          ticker,
+          price,
+          change,
           volume: Number(coin.total_volume || 0)
         };
-      }).filter(coin =>
-        coin &&
-        Number.isFinite(coin.price) &&
-        Number.isFinite(coin.change)
-      );
+      }).filter(Boolean);
 
-      if (!lastData.length) {
-        throw new Error("No valid cryptocurrency prices were returned.");
+      if (!parsedAssets.length) {
+        throw new Error(
+          "CoinGecko returned no usable cryptocurrency prices."
+        );
       }
+
+      lastData = parsedAssets;
 
       renderRows();
       updateCards();
@@ -777,24 +837,30 @@
     } catch (error) {
       console.error("MarketFlow CoinGecko:", error);
 
+      let message = error?.message || "Unknown error";
+
+      if (error?.name === "AbortError") {
+        message = "The market data request timed out after 20 seconds.";
+      }
+
       if (status) {
         status.textContent = lastData.length
-          ? "Refresh failed. Showing the last successful update."
-          : "Market data unavailable. Tap Refresh to try again.";
+          ? "Refresh failed: " + message +
+            " Showing the last successful update."
+          : "Market error: " + message;
       }
 
       if (!lastData.length && body) {
         body.innerHTML =
           '<tr><td colspan="4" class="mf-market-empty">' +
-          'Market data is temporarily unavailable.' +
-          '</td></tr>';
+          "Market data is temporarily unavailable." +
+          "</td></tr>";
       }
 
     } finally {
-      if (timeoutId) {
-        clearTimeout(timeoutId);
-      }
+      if (timeoutId) clearTimeout(timeoutId);
 
+      controller = null;
       loading = false;
 
       if (button) {
